@@ -151,6 +151,7 @@ Graphics:
 * Add ammo pickups to replenish reserve ammunition.
 * Add a death screen for when the player dies.
 * Create a tutorial scene.
+* Add a menu.
 * Add a generator that powers the warehouse lights.
 * Add the final boss encounter.
 * Add reload animation.
