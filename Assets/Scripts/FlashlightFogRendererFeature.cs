@@ -14,6 +14,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
 {
     [Header("Fog Material")]
     public Material fogMaterial;
+    [SerializeField] private Shader silhouetteDepthShader;
 
     private FogPass fogPass;
     private NativeFogPass nativeFogPass;
@@ -28,7 +29,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
         skyBackgroundPass = new SkyBackgroundPass();
         // Replace native opaque fog with the beam-aware pass before transparent objects are drawn.
         nativeFogPass = new NativeFogPass { renderPassEvent = RenderPassEvent.BeforeRenderingOpaques };
-        fogPass = new FogPass { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents };
+        fogPass = new FogPass(silhouetteDepthShader) { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents };
         // The fog shader needs scene color and depth to reconstruct the distance of each visible surface.
         fogPass.ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Color);
     }
@@ -36,7 +37,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
     private FlashlightController GetFlashlight(Camera camera)
     {
         // Editor previews and cameras without a flashlight should keep Unity's normal fog rendering.
-        if (fogMaterial == null || camera.cameraType != CameraType.Game) return null;
+        if (fogMaterial == null || !fogMaterial.shader.isSupported || camera.cameraType != CameraType.Game) return null;
         PlayerBodyAnimation player = camera.GetComponentInParent<PlayerBodyAnimation>();
         if (player != null && player.MountedFlashlight != null && player.MountedFlashlight.ViewCamera == camera)
         {
@@ -91,6 +92,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
             // Render only the sky into its own color and depth buffer before scenery can cover it.
             RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
             descriptor.msaaSamples = 1;
+            descriptor.bindMS = false;
             descriptor.depthBufferBits = 24;
             RenderingUtils.ReAllocateIfNeeded(ref color, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_FlashlightSkyBackground");
             ConfigureTarget(color, color);
@@ -121,10 +123,21 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
         public RTHandle source;
         public RTHandle depthSource;
         public SkyBackgroundPass skyBackground;
+        private readonly Material silhouetteDepthMaterial;
         private RTHandle temporary;
         private RTHandle silhouetteDepth;
         private Texture2D skyPanorama;
         private int depthSamples;
+
+        public FogPass(Shader silhouetteDepthShader)
+        {
+            // WebGL uses the resolved depth texture supplied by URP.
+            if (Application.platform != RuntimePlatform.WebGLPlayer &&
+                silhouetteDepthShader != null && silhouetteDepthShader.isSupported)
+            {
+                silhouetteDepthMaterial = CoreUtils.CreateEngineMaterial(silhouetteDepthShader);
+            }
+        }
 
         public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
         {
@@ -132,9 +145,10 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
             RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
             descriptor.depthBufferBits = 0;
             descriptor.msaaSamples = 1;
+            descriptor.bindMS = false;
             RenderingUtils.ReAllocateIfNeeded(ref temporary, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_FlashlightFogColor");
             // Individual depth samples are readable only when the camera depth texture exposes its MSAA data.
-            depthSamples = depthSource != null && depthSource.rt != null && depthSource.rt.bindTextureMS
+            depthSamples = silhouetteDepthMaterial != null && depthSource != null && depthSource.rt != null && depthSource.rt.bindTextureMS
                 ? depthSource.rt.antiAliasing : 1;
             if (depthSamples > 1)
             {
@@ -250,12 +264,12 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
             {
                 // URP resolves to the farthest depth sample, which becomes sky along MSAA silhouettes.
                 // Use the nearest covered sample for fog so partially covered trees cannot leak color.
-                CoreUtils.SetKeyword(material, "_FLASHLIGHT_DEPTH_MSAA_2", depthSamples == 2);
-                CoreUtils.SetKeyword(material, "_FLASHLIGHT_DEPTH_MSAA_4", depthSamples == 4);
-                CoreUtils.SetKeyword(material, "_FLASHLIGHT_DEPTH_MSAA_8", depthSamples == 8);
-                material.SetVector("_FlashlightDepthSize", new Vector4(depthSource.rt.width, depthSource.rt.height, 0f, 0f));
+                CoreUtils.SetKeyword(silhouetteDepthMaterial, "_FLASHLIGHT_DEPTH_MSAA_2", depthSamples == 2);
+                CoreUtils.SetKeyword(silhouetteDepthMaterial, "_FLASHLIGHT_DEPTH_MSAA_4", depthSamples == 4);
+                CoreUtils.SetKeyword(silhouetteDepthMaterial, "_FLASHLIGHT_DEPTH_MSAA_8", depthSamples == 8);
+                silhouetteDepthMaterial.SetVector("_FlashlightDepthSize", new Vector4(depthSource.rt.width, depthSource.rt.height, 0f, 0f));
                 cmd.SetGlobalTexture("_FlashlightNativeDepth", depthSource.nameID);
-                Blitter.BlitCameraTexture(cmd, source, silhouetteDepth, material, 1);
+                Blitter.BlitCameraTexture(cmd, source, silhouetteDepth, silhouetteDepthMaterial, 0);
                 cmd.SetGlobalTexture("_FlashlightSilhouetteDepth", silhouetteDepth.nameID);
             }
         }
@@ -280,6 +294,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
         {
             temporary?.Release();
             silhouetteDepth?.Release();
+            CoreUtils.Destroy(silhouetteDepthMaterial);
         }
     }
 }
