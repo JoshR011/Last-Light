@@ -149,9 +149,9 @@ Graphics:
 * Add switching weapon sound and reload sound.
 * Decorate the map with crates and zombies.
 * Add ammo pickups to replenish reserve ammunition.
-* Add a death screen for when the player dies.
+* ~~Add a death screen for when the player dies.~~
 * Create a tutorial scene.
-* Add a menu.
+* ~~Add a menu.~~
 * Add a generator that powers the warehouse lights.
 * ~~Add the final boss encounter.~~
 * ~~Add reload animation.~~
@@ -748,3 +748,63 @@ Open `Assets/Scenes/Map.unity` and enter Play Mode. Use Tab to inspect the inven
 * Crouch beneath a low obstacle and press Left Ctrl to request standing. Move into the open and verify that the player stands automatically without another press.
 * For the battery test, place the Battery Pickup variant in the scene before entering Play Mode. Turn the flashlight on to drain charge, turn it off to confirm the percentage holds, then walk into the battery to check that the meter returns to 100%.
 * Break a crate and listen for the BoxFall sound as the crate disappears.
+
+### Project Part 4: Finishing Touches
+
+**Death Screen and Respawning**
+
+When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays the death cue, and pauses gameplay on the **You Died** screen. The player starts with three lives. The screen offers **Respawn** while a life remains and shows **Restart** and **Quit** after every death.
+
+Respawning restores full health and returns the player to a walkable spot on the outdoor map. The respawn search checks for room to stand and avoids nearby enemies and the location of the last death. If the search finds no suitable spot, the player returns to the original spawn. **Restart** reloads the map for a fresh run.
+
+<img src="IMAGE_URL" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
+
+**Main Menu and Pause Menu**
+
+`SessionScreen.cs` builds the menu screens on a shared Unity UI canvas. `Map.unity` opens on the **Last Light** title screen with **Play** and **Quit**. Choosing **Play** enables the player, starts the run, and locks the cursor for mouse look.
+
+Pressing Esc during play pauses gameplay and audio and releases the cursor. The pause menu offers **Resume**, **Restart**, and **Quit**. Pressing Esc again also resumes the run.
+
+<img src="IMAGE_URL" alt="Last Light title screen with Play and Quit buttons" width="650" />
+
+**Final Boss Encounter**
+
+Hold E at the warehouse entrance to enter `Boss_Fight.unity`. The entrance uses the same scene travel system as the other buildings, so the player brings their current health, weapons, and ammunition into the arena. The door inside provides a way back to the outdoor map.
+
+The boss has 300 health and follows the arena's baked NavMesh. `EnemyFSM.cs` triggers a battle cry when the boss spots the player, then switches to a chase and a telegraphed melee attack that deals 25 damage if it lands. When the boss runs out of health, it plays its death animation and leaves a body in the arena.
+
+<img src="IMAGE_URL" alt="Boss facing the player inside the warehouse arena" width="650" />
+
+**Reload Animation**
+
+Pressing R with room in the magazine and ammunition in reserve starts a reload. `WeaponAmmo.cs` tracks the reload's progress, and `PlayerBodyAnimation.cs` uses it to play and blend the upper-body reload animation. `FirstPersonArms.cs` and `FirstPersonWeapon.cs` keep the hands and weapon aligned in the first-person view as the pose changes.
+
+The pistol, AR, and Burst SMG each use a 4.2-second reload. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
+
+<img src="IMAGE_URL" alt="First-person view of the animated hands and weapon during a reload" width="650" />
+
+**Parkour Puzzle**
+
+The parkour course in `Map.unity` combines fixed landings, narrow balance beams, and moving platforms. Players time jumps between platforms, ride sections that move sideways or vertically, and cross the final beam before descending to the shore.
+
+`MovingParkourPlatform.cs` moves each platform back and forth on a repeating cycle. `PlayerMovement.cs` uses the platform's horizontal velocity to carry the player while grounded. The jump input also has a brief buffer before landing and a short grace period after leaving an edge, which makes jumps across platform edges more forgiving.
+
+<img src="IMAGE_URL" alt="Parkour course showing its moving platforms and narrow balance beams" width="650" />
+
+**Sound-Based Zombie Detection**
+
+`EnemyFSM.cs` listens for footsteps from `PlayerMovement.cs` while the player walks upright, and for gunshots from `WeaponAmmo.cs`. A zombie that hears either sound within twice its sight range uses its NavMeshAgent to investigate where the sound came from. If it sees the player along the way, it switches to a chase. Crouch-walking stays quiet, so the player can move near zombies without alerting them with footsteps.
+
+A zombie that survives a bullet hit also investigates the shot's recorded origin. That location takes priority over other sounds until the zombie finishes investigating or sees the player.
+
+<img src="IMAGE_URL" alt="A zombie investigating the source of a sound outside its line of sight" width="650" />
+
+**Instructions for Testing Part 4**
+
+Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the title screen.
+
+* Press Esc to check the pause menu, then select **Resume**. Let zombies deplete the player's health and check that **Respawn** restores full health. Use all three lives to check that the death screen offers **Restart** and **Quit**.
+* Hold E near the warehouse entrance. Let the boss spot you to see its battle cry and chase, then defeat it to check the death animation.
+* Fire a few rounds and press R. Watch the hands and weapon during the reload, then check the magazine and reserve counts.
+* Find **Parkour Course** in the map Hierarchy. Jump onto a moving platform, ride it, and time the next jump toward a landing or balance beam.
+* Stay outside a zombie's line of sight and compare its response to walking, crouch-walking, and firing nearby.

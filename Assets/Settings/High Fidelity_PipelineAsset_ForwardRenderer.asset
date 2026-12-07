@@ -90,3 +90,4 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   m_Active: 1
   fogMaterial: {fileID: 2100000, guid: 0188d14c6e4f49d0917d3ca195b6e003, type: 2}
+  silhouetteDepthShader: {fileID: 4800000, guid: 8ca29f14fc3f4ab3a0d074d01613ff97, type: 3}
