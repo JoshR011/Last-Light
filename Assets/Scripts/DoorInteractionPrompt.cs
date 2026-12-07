@@ -50,7 +50,7 @@ public class DoorInteractionPrompt : MonoBehaviour
             return;
         }
 
-        promptLabel.text = door.exitsInterior ? "Hold E to exit" : "Hold E to open";
+        promptLabel.text = door.PromptText;
         holdProgressFill.style.width = Length.Percent(door.HoldProgress * 100f);
         prompt.style.display = DisplayStyle.Flex;
     }

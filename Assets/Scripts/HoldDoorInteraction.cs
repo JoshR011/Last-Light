@@ -18,6 +18,9 @@ public class HoldDoorInteraction : MonoBehaviour
     public float holdSeconds = 2f;
     [Tooltip("Local position of the interaction point on this door's mesh.")]
     public Vector3 interactionOffset = new Vector3(0f, 1.2f, 0f);
+    [SerializeField, Tooltip("Use the closest point on a wide door as its interaction point.")]
+    private Collider interactionSurface;
+    [SerializeField] private string promptText;
 
     [Header("Scene Destination")]
     public bool exitsInterior;
@@ -31,6 +34,9 @@ public class HoldDoorInteraction : MonoBehaviour
     private bool needsRelease;
 
     internal float HoldProgress => Mathf.Clamp01(heldSeconds / Mathf.Max(0.01f, holdSeconds));
+    internal string PromptText => string.IsNullOrWhiteSpace(promptText)
+        ? (exitsInterior ? "Hold E to exit" : "Hold E to open")
+        : promptText;
 
     private void OnEnable()
     {
@@ -75,7 +81,9 @@ public class HoldDoorInteraction : MonoBehaviour
                 continue;
             }
 
-            Vector3 doorPoint = door.transform.TransformPoint(door.interactionOffset);
+            Vector3 doorPoint = door.interactionSurface != null
+                ? door.interactionSurface.ClosestPoint(playerPoint)
+                : door.transform.TransformPoint(door.interactionOffset);
             float distance = Vector3.Distance(playerPoint, doorPoint);
             if (distance <= door.interactionRadius && distance < closestDistance)
             {

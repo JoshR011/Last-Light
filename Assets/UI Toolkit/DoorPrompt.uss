@@ -24,6 +24,7 @@
 .door-prompt__label {
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+    white-space: normal;
     font-size: 20px;
     color: rgb(249, 245, 233);
     margin-bottom: 7px;

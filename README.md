@@ -153,7 +153,7 @@ Graphics:
 * Create a tutorial scene.
 * Add a menu.
 * Add a generator that powers the warehouse lights.
-* Add the final boss encounter.
+* ~~Add the final boss encounter.~~
 * ~~Add reload animation.~~
 * Change crate puzzle to complement generator.
 * ~~Add parkour puzzle.~~
