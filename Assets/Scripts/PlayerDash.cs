@@ -21,6 +21,7 @@ public class PlayerDash : MonoBehaviour
     private float nextDashTime;
     private Rigidbody playerRigidbody;
     private PlayerCrouchSlide crouchSlide;
+    public event System.Action Dashed;
 
     public float CooldownRemaining => Mathf.Max(0f, nextDashTime - Time.time);
     private bool IsCrouching => crouchSlide != null && crouchSlide.IsCrouching;
@@ -80,5 +81,6 @@ public class PlayerDash : MonoBehaviour
         Vector3 dashDirection = transform.TransformDirection(localDirection.normalized);
         playerRigidbody.AddForce(dashDirection * dashImpulse, ForceMode.Impulse);
         nextDashTime = Time.time + dashCooldownSeconds;
+        Dashed?.Invoke();
     }
 }
