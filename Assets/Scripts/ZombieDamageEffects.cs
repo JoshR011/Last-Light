@@ -6,6 +6,7 @@
  */
 
 using UnityEngine;
+using UnityEngine.AI;
 
 [RequireComponent(typeof(Life))]
 public class ZombieDamageEffects : MonoBehaviour
@@ -19,24 +20,34 @@ public class ZombieDamageEffects : MonoBehaviour
     public GameObject bloodSprayPrefab;
     public GameObject deathChunksPrefab;
 
+    [Header("Animation")]
+    [SerializeField] private Animator animator;
+    [SerializeField] private bool playHitReaction = true;
+    [SerializeField] private bool leaveCorpse;
+
     [Header("Effect Cleanup")]
     [Min(0.1f)]
     public float effectLifetimeSeconds = 4f;
 
     private Life zombieLife;
-    private Animator animator;
     private bool deathStarted;
 
     private void Awake()
     {
         zombieLife = GetComponent<Life>();
-        animator = GetComponent<Animator>();
+        if (animator == null)
+        {
+            animator = GetComponent<Animator>();
+        }
     }
 
     private void OnEnable()
     {
         zombieLife.ProjectileHit += SprayBlood;
-        zombieLife.Damaged += PlayHit;
+        if (playHitReaction)
+        {
+            zombieLife.Damaged += PlayHit;
+        }
     }
 
     private void PlayHit()
@@ -80,6 +91,10 @@ public class ZombieDamageEffects : MonoBehaviour
         {
             bodyCollider.enabled = false;
         }
+        if (leaveCorpse && TryGetComponent(out NavMeshAgent agent))
+        {
+            agent.enabled = false;
+        }
         animator.SetBool(DeadParameter, true);
     }
 
@@ -89,7 +104,44 @@ public class ZombieDamageEffects : MonoBehaviour
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
         if (state.fullPathHash == DeathState && state.normalizedTime >= 1f)
         {
-            FinishDeath();
+            if (leaveCorpse)
+            {
+                SettleCorpse();
+            }
+            else
+            {
+                FinishDeath();
+            }
+        }
+    }
+
+    private void SettleCorpse()
+    {
+        animator.speed = 0f;
+        enabled = false;
+
+        // Match the final pose to the physical floor, which may sit above or below the NavMesh.
+        int groundLayers = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Enemy", "Player", "PlayerBullet", "Weapon");
+        var renderer = animator.GetComponentInChildren<SkinnedMeshRenderer>();
+        if (renderer == null || !Physics.Raycast(transform.position + Vector3.up, Vector3.down,
+            out RaycastHit ground, 2f, groundLayers, QueryTriggerInteraction.Ignore))
+        {
+            return;
+        }
+
+        var pose = new Mesh();
+        renderer.BakeMesh(pose, true);
+        float lowestPoint = float.PositiveInfinity;
+        foreach (Vector3 vertex in pose.vertices)
+        {
+            float height = (renderer.transform.position + renderer.transform.rotation * vertex).y;
+            lowestPoint = Mathf.Min(lowestPoint, height);
+        }
+        Destroy(pose);
+
+        if (!float.IsPositiveInfinity(lowestPoint))
+        {
+            animator.transform.position += Vector3.up * (ground.point.y - lowestPoint);
         }
     }
 

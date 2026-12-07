@@ -37,6 +37,7 @@ public class PlayerCrouchSlide : MonoBehaviour
 
     private Rigidbody playerRigidbody;
     private CapsuleCollider playerCollider;
+    private PlayerMovement playerMovement;
 
     private float standingHeight;
     private float crouchHeight;
@@ -60,6 +61,7 @@ public class PlayerCrouchSlide : MonoBehaviour
     {
         playerRigidbody = GetComponent<Rigidbody>();
         playerCollider = GetComponent<CapsuleCollider>();
+        playerMovement = GetComponent<PlayerMovement>();
 
         // Remember the standing shape so crouching can be undone exactly.
         standingHeight = playerCollider.height;
@@ -90,6 +92,17 @@ public class PlayerCrouchSlide : MonoBehaviour
         {
             slideRequested = true;
         }
+    }
+
+    internal void ResetForRespawn()
+    {
+        crouchToggled = false;
+        slideRequested = false;
+        isSliding = false;
+        nextSlideTime = 0f;
+        movementInput = Vector2.zero;
+        SetCrouching(false);
+        cameraTransform.localPosition = standingCameraPosition;
     }
 
     private void Update()
@@ -254,14 +267,16 @@ public class PlayerCrouchSlide : MonoBehaviour
     private Vector3 GetHorizontalVelocity()
     {
         Vector3 velocity = playerRigidbody.velocity;
-        return new Vector3(velocity.x, 0f, velocity.z);
+        return new Vector3(velocity.x, 0f, velocity.z) - PlatformVelocity;
     }
 
     private void SetHorizontalVelocity(Vector3 horizontalVelocity)
     {
         // Replace ground speed but keep vertical speed so gravity and jumps still work.
-        playerRigidbody.velocity = new Vector3(horizontalVelocity.x, playerRigidbody.velocity.y, horizontalVelocity.z);
+        playerRigidbody.velocity = new Vector3(horizontalVelocity.x, playerRigidbody.velocity.y, horizontalVelocity.z) + PlatformVelocity;
     }
+
+    private Vector3 PlatformVelocity => playerMovement != null ? playerMovement.PlatformHorizontalVelocity : Vector3.zero;
 
     private bool IsGrounded()
     {

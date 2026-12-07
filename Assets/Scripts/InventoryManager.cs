@@ -207,7 +207,7 @@ public class InventoryManager : MonoBehaviour
     private void Update()
     {
         // Read Tab directly so it can close the inventory even while gameplay input is disabled.
-        if (hud != null && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame &&
+        if (Time.timeScale > 0f && hud != null && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame &&
             (inventoryOpen || playerInput == null || playerInput.inputIsActive))
         {
             hud.inventoryWindow.Toggle();

@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-06
  * Date Last Updated: 2026-11-20
- * Summary: Chases a visible player and deals timed melee damage while within reach.
+ * Summary: Investigates player sounds, chases a visible player, and deals timed melee damage.
  */
 
 using UnityEngine;
@@ -12,17 +12,29 @@ public class EnemyFSM : MonoBehaviour
 {
     private static readonly int MoveSpeedParameter = Animator.StringToHash("MoveSpeed");
     private static readonly int AttackTrigger = Animator.StringToHash("Attack");
+    private static readonly int BattleCryTrigger = Animator.StringToHash("BattleCry");
     private static readonly int IdleActionTrigger = Animator.StringToHash("IdleAction");
+    private const float HearingRangeMultiplier = 2f;
+    private const float StoppingTolerance = 0.05f;
 
     public enum EnemyState
     {
         Stop,
         MoveToPlayer,
-        Attack
+        Attack,
+        InvestigateSound,
+        BattleCry,
+        InvestigateShot
     }
 
     [Header("Player Detection")]
     public Sight sightSensor;
+    [SerializeField] private bool hearsPlayerSounds = true;
+
+    [Header("Animation")]
+    [SerializeField] private Animator animator;
+    [SerializeField, Min(0f), Tooltip("Seconds to play the battle cry when the player is first spotted. Zero disables it.")]
+    private float battleCryDuration;
 
     [Header("Melee Attack")]
     [Min(0.1f)]
@@ -44,7 +56,6 @@ public class EnemyFSM : MonoBehaviour
     public EnemyState currentState = EnemyState.Stop;
 
     private NavMeshAgent agent;
-    private Animator animator;
     private Life enemyLife;
     private Life pendingAttackTarget;
     private float attackImpactTime;
@@ -52,13 +63,21 @@ public class EnemyFSM : MonoBehaviour
     private EnemyState previousVoiceState = EnemyState.Stop;
     private float nextVoiceTime;
     private float nextAttackSoundTime;
+    private Vector3? investigationPosition;
+    private bool investigationPositionChanged;
+    private bool investigatingShot;
+    private bool sawPlayerLastFrame;
+    private float battleCryEndTime;
 
     private void Awake()
     {
         // The AI child uses the navigation agent on its parent Enemy object.
         agent = GetComponentInParent<NavMeshAgent>();
         enemyLife = GetComponentInParent<Life>();
-        animator = GetComponentInParent<Animator>();
+        if (animator == null)
+        {
+            animator = GetComponentInParent<Animator>();
+        }
         if (animator != null && animator.runtimeAnimatorController == null)
         {
             animator = null;
@@ -80,13 +99,28 @@ public class EnemyFSM : MonoBehaviour
 
     private void OnEnable()
     {
+        PlayerMovement.WalkingFootstepPlayed += HearSound;
+        WeaponAmmo.GunshotFired += HearSound;
+        if (enemyLife != null)
+        {
+            enemyLife.HitByShotFrom += InvestigateShotOrigin;
+        }
         nextVoiceTime = Time.time + Random.Range(6f, 16f);
         nextAttackSoundTime = Time.time;
     }
 
     private void OnDisable()
     {
+        PlayerMovement.WalkingFootstepPlayed -= HearSound;
+        WeaponAmmo.GunshotFired -= HearSound;
+        if (enemyLife != null)
+        {
+            enemyLife.HitByShotFrom -= InvestigateShotOrigin;
+        }
+        ClearInvestigation();
         pendingAttackTarget = null;
+        sawPlayerLastFrame = false;
+        battleCryEndTime = 0f;
         if (voiceSource != null)
         {
             voiceSource.Stop();
@@ -98,13 +132,49 @@ public class EnemyFSM : MonoBehaviour
         previousVoiceState = EnemyState.Stop;
     }
 
+    private void HearSound(Vector3 position)
+    {
+        if (!hearsPlayerSounds || investigatingShot)
+        {
+            return;
+        }
+
+        float hearingRange = sightSensor.viewDistance * HearingRangeMultiplier;
+        if (hearingRange > 0f && (position - sightSensor.transform.position).sqrMagnitude <= hearingRange * hearingRange)
+        {
+            investigationPosition = position;
+            investigationPositionChanged = true;
+        }
+    }
+
+    private void InvestigateShotOrigin(Vector3 position)
+    {
+        investigationPosition = position;
+        investigationPositionChanged = true;
+        investigatingShot = true;
+    }
+
+    private void ClearInvestigation()
+    {
+        investigationPosition = null;
+        investigationPositionChanged = false;
+        investigatingShot = false;
+    }
+
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
+
         // Navigation calls fail until the agent is on a baked NavMesh.
         if (!agent.isOnNavMesh)
         {
             currentState = EnemyState.Stop;
+            ClearInvestigation();
             pendingAttackTarget = null;
+            sawPlayerLastFrame = false;
             animator?.SetFloat(MoveSpeedParameter, 0f);
             UpdateZombieVoice();
             return;
@@ -115,34 +185,61 @@ public class EnemyFSM : MonoBehaviour
         Collider player = sightSensor.detectedTarget;
         Life playerLife = player != null ? player.GetComponentInParent<Life>() : null;
 
-        // Decide first so losing sight of the player stops pursuit in this same update.
         UpdateState(playerLife);
         if (currentState != EnemyState.Attack)
         {
             pendingAttackTarget = null;
         }
-        UpdateZombieVoice();
         ExecuteCurrentState(playerLife);
-        animator?.SetFloat(MoveSpeedParameter, currentState == EnemyState.MoveToPlayer ? agent.velocity.magnitude : 0f);
+        UpdateZombieVoice();
+        animator?.SetFloat(MoveSpeedParameter, IsPursuingPlayer() ? agent.velocity.magnitude : 0f);
     }
 
     private void UpdateState(Life player)
     {
-        // A dead enemy or player must stop fighting even before deferred destruction finishes.
-        if ((enemyLife != null && enemyLife.currentHealth <= 0f)
-            || player == null || !player.CompareTag("Player") || player.currentHealth <= 0f)
+        if (enemyLife != null && enemyLife.currentHealth <= 0f)
         {
+            ClearInvestigation();
             currentState = EnemyState.Stop;
+            return;
         }
+
+        bool seesPlayer = player != null && player.CompareTag("Player") && player.currentHealth > 0f;
+        bool isPlayingBattleCry = currentState == EnemyState.BattleCry && Time.time < battleCryEndTime;
+        bool justSpottedPlayer = seesPlayer && !sawPlayerLastFrame;
+        sawPlayerLastFrame = seesPlayer;
+        if (isPlayingBattleCry)
+        {
+            return;
+        }
+
+        if (!seesPlayer)
+        {
+            if (investigationPosition.HasValue)
+            {
+                currentState = investigatingShot ? EnemyState.InvestigateShot : EnemyState.InvestigateSound;
+            }
+            else
+            {
+                currentState = EnemyState.Stop;
+            }
+            return;
+        }
+
+        // Seeing the player supersedes the investigation destination.
+        ClearInvestigation();
+        if (justSpottedPlayer && battleCryDuration > 0f && animator != null && animator.isActiveAndEnabled)
+        {
+            currentState = EnemyState.BattleCry;
+            battleCryEndTime = Time.time + battleCryDuration;
+            animator.SetTrigger(BattleCryTrigger);
+            return;
+        }
+
         // A small tolerance accounts for the agent settling just outside its requested stopping distance.
-        else if (Vector3.Distance(agent.transform.position, player.transform.position) <= agent.stoppingDistance + 0.05f)
-        {
-            currentState = EnemyState.Attack;
-        }
-        else
-        {
-            currentState = EnemyState.MoveToPlayer;
-        }
+        currentState = Vector3.Distance(agent.transform.position, player.transform.position) <= agent.stoppingDistance + StoppingTolerance
+            ? EnemyState.Attack
+            : EnemyState.MoveToPlayer;
     }
 
     private void ExecuteCurrentState(Life player)
@@ -150,11 +247,17 @@ public class EnemyFSM : MonoBehaviour
         switch (currentState)
         {
             case EnemyState.Stop:
+            case EnemyState.BattleCry:
                 StopMoving();
                 break;
 
             case EnemyState.MoveToPlayer:
-                ChasePlayer(player.transform);
+                MoveTo(player.transform.position);
+                break;
+
+            case EnemyState.InvestigateSound:
+            case EnemyState.InvestigateShot:
+                MoveToInvestigationPoint();
                 break;
 
             case EnemyState.Attack:
@@ -163,6 +266,12 @@ public class EnemyFSM : MonoBehaviour
                 AttackPlayer(player);
                 break;
         }
+    }
+
+    private bool IsPursuingPlayer()
+    {
+        return currentState == EnemyState.MoveToPlayer || currentState == EnemyState.InvestigateSound ||
+            currentState == EnemyState.InvestigateShot;
     }
 
     private void UpdateZombieVoice()
@@ -177,7 +286,7 @@ public class EnemyFSM : MonoBehaviour
             return;
         }
 
-        bool chasing = currentState == EnemyState.MoveToPlayer;
+        bool chasing = IsPursuingPlayer();
         if (currentState != previousVoiceState)
         {
             previousVoiceState = currentState;
@@ -289,11 +398,41 @@ public class EnemyFSM : MonoBehaviour
         agent.isStopped = true;
     }
 
-    private void ChasePlayer(Transform player)
+    private void MoveToInvestigationPoint()
+    {
+        if (investigationPositionChanged)
+        {
+            investigationPositionChanged = false;
+            Vector3 destination = investigationPosition.Value;
+            if (investigatingShot)
+            {
+                // A shot can start above the floor. Approach the nearest walkable point.
+                var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+                if (NavMesh.SamplePosition(destination, out NavMeshHit hit, agent.height * 2f, filter))
+                {
+                    destination = hit.position;
+                }
+            }
+            if (MoveTo(destination))
+            {
+                return;
+            }
+        }
+        else if (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance + StoppingTolerance))
+        {
+            return;
+        }
+
+        // Stop on arrival, including at the reachable end of a partial path.
+        ClearInvestigation();
+        currentState = EnemyState.Stop;
+        StopMoving();
+    }
+
+    private bool MoveTo(Vector3 destination)
     {
         // A previous Stop state may have paused the agent even though it still has a path.
         agent.isStopped = false;
-        // Refresh the destination because the player can move after a path has been calculated.
-        agent.SetDestination(player.position);
+        return agent.SetDestination(destination);
     }
 }

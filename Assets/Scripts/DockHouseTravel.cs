@@ -66,6 +66,17 @@ public class DockHouseTravel : MonoBehaviour
         }
     }
 
+    internal AsyncOperation ReturnToMapForRespawn()
+    {
+        if (!IsInside)
+        {
+            return null;
+        }
+
+        RestoreExterior();
+        return UnloadInterior();
+    }
+
     private IEnumerator Enter(string scenePath, string spawnName)
     {
         IsTransitioning = true;
@@ -148,15 +159,13 @@ public class DockHouseTravel : MonoBehaviour
 
         try
         {
-            SceneManager.SetActiveScene(exteriorScene);
-            SceneManager.MoveGameObjectToScene(gameObject, exteriorScene);
-            ResumeExterior();
+            RestoreExterior();
             PlayDoorSounds();
             Teleport(returnPosition, returnRotation);
-            IsInside = false;
-            if (interiorScene.IsValid() && interiorScene.isLoaded)
+            AsyncOperation unload = UnloadInterior();
+            if (unload != null)
             {
-                yield return SceneManager.UnloadSceneAsync(interiorScene);
+                yield return unload;
             }
         }
         finally
@@ -164,6 +173,19 @@ public class DockHouseTravel : MonoBehaviour
             UnfreezePlayer();
             IsTransitioning = false;
         }
+    }
+
+    private void RestoreExterior()
+    {
+        SceneManager.SetActiveScene(exteriorScene);
+        SceneManager.MoveGameObjectToScene(gameObject, exteriorScene);
+        ResumeExterior();
+        IsInside = false;
+    }
+
+    private AsyncOperation UnloadInterior()
+    {
+        return interiorScene.IsValid() && interiorScene.isLoaded ? SceneManager.UnloadSceneAsync(interiorScene) : null;
     }
 
     private void PlayDoorSounds()
@@ -195,8 +217,9 @@ public class DockHouseTravel : MonoBehaviour
         suspendedRoots.Clear();
         foreach (GameObject root in exteriorScene.GetRootGameObjects())
         {
-            // Player UI (including the existing damage overlay) stays available indoors.
-            if (root == gameObject || !root.activeSelf || root.GetComponent<Canvas>() != null)
+            // Player UI and session controls stay available indoors.
+            if (root == gameObject || !root.activeSelf || root.GetComponent<Canvas>() != null ||
+                root.GetComponent<GameSession>() != null)
             {
                 continue;
             }

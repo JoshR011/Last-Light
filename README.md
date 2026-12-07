@@ -154,10 +154,10 @@ Graphics:
 * Add a menu.
 * Add a generator that powers the warehouse lights.
 * Add the final boss encounter.
-* Add reload animation.
+* ~~Add reload animation.~~
 * Change crate puzzle to complement generator.
-* Add parkour puzzle.
-* Add sound based detection for zombie.
+* ~~Add parkour puzzle.~~
+* ~~Add sound based detection for zombie.~~
 
 ## Development
 

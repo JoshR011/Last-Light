@@ -87,9 +87,14 @@ public class PlayerHealthAudio : MonoBehaviour
 
     public void PlayDeath()
     {
+        PlayDeath(true);
+    }
+
+    internal AudioSource PlayDeath(bool transferListener)
+    {
         if (!isActiveAndEnabled || deathSoundPrefab == null || deathSoundPrefab.clip == null)
         {
-            return;
+            return null;
         }
 
         AudioListener playerListener = GetComponentInChildren<AudioListener>();
@@ -98,7 +103,7 @@ public class PlayerHealthAudio : MonoBehaviour
             Quaternion.identity);
 
         // Death removes the player camera and its listener. Keep the cue audible until it finishes.
-        if (playerListener != null && playerListener.isActiveAndEnabled)
+        if (transferListener && playerListener != null && playerListener.isActiveAndEnabled)
         {
             playerListener.enabled = false;
             cue.gameObject.AddComponent<AudioListener>();
@@ -106,5 +111,6 @@ public class PlayerHealthAudio : MonoBehaviour
 
         cue.Play();
         Destroy(cue.gameObject, cue.clip.length);
+        return cue;
     }
 }

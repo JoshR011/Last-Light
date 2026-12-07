@@ -48,7 +48,8 @@ public class BurstWeapon : MonoBehaviour
     private void LateUpdate()
     {
         // Check the press edge so one press always produces exactly one burst.
-        if (!InventoryManager.IsInventoryOpen && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && CanStartBurst)
+        if (!InventoryManager.IsInventoryOpen && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
+            CanStartBurst && ammo.HasRoundReady)
         {
             StartCoroutine(FireBurst());
         }

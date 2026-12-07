@@ -15,11 +15,13 @@ public class PlayerBodyAnimation : MonoBehaviour
     private static readonly int MoveZ = Animator.StringToHash("MoveZ");
     private static readonly int WeaponPose = Animator.StringToHash("WeaponPose");
     private static readonly int WeaponAim = Animator.StringToHash("WeaponAim");
+    private static readonly int ReloadProgress = Animator.StringToHash("ReloadProgress");
     private const float MoveDamping = 0.1f;
     private const float CrouchBlendSpeed = 8f;
     private const float WalkBlendSpeed = 2f;
     private const float AimBlendSpeed = 6f;
     private const float ElbowGuideWeight = 0.5f;
+    private const float ReloadBlendFraction = 0.13f;
 
     [Header("Animation References")]
     [SerializeField] private InventoryManager inventory;
@@ -37,14 +39,23 @@ public class PlayerBodyAnimation : MonoBehaviour
     private float aimWeight;
     private int gripShapeIndex = -1;
     private Vector3 standingFlashlightPosition;
+    private int reloadLayer;
+    private Transform rightHand;
+    private Quaternion reloadViewRotation = Quaternion.identity;
+    private Vector3 reloadViewOffset;
 
     internal FlashlightController MountedFlashlight => neckFlashlight;
+    internal float ReloadWeight { get; private set; }
+    internal Vector3 ReloadViewPosition(Vector3 position) => reloadViewRotation * position + reloadViewOffset;
+    internal Quaternion ReloadViewRotation(Quaternion rotation) => reloadViewRotation * rotation;
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
         body = GetComponent<Rigidbody>();
         stance = GetComponent<PlayerCrouchSlide>();
+        reloadLayer = animator.GetLayerIndex("Reload");
+        if (animator.isHuman) rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
         if (armsMesh != null) gripShapeIndex = armsMesh.sharedMesh.GetBlendShapeIndex("Weapon Grip");
         if (neckFlashlight != null)
         {
@@ -65,8 +76,41 @@ public class PlayerBodyAnimation : MonoBehaviour
         bool firing = weapon != null && weapon.WantsFiringPose;
         aimWeight = firing ? 1f : Mathf.MoveTowards(aimWeight, 0f, AimBlendSpeed * Time.deltaTime);
         animator.SetFloat(WeaponAim, aimWeight);
+        if (reloadLayer >= 0)
+        {
+            float progress = weapon != null ? weapon.ReloadProgress : 0f;
+            float edgeWeight = Mathf.Min(progress, 1f - progress) / ReloadBlendFraction;
+            ReloadWeight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edgeWeight));
+            animator.SetFloat(ReloadProgress, progress);
+            animator.SetLayerWeight(reloadLayer, ReloadWeight);
+        }
         if (gripShapeIndex >= 0) armsMesh.SetBlendShapeWeight(gripShapeIndex, weapon != null ? 100f : 0f);
         crouchWeight = Mathf.MoveTowards(crouchWeight, stance.IsCrouching ? 1f : 0f, CrouchBlendSpeed * Time.deltaTime);
+    }
+
+    private void LateUpdate()
+    {
+        FirstPersonWeapon weapon = inventory.EquippedFirstPersonWeapon;
+        if (weapon == null || rightHand == null)
+        {
+            return;
+        }
+
+        reloadViewRotation = Quaternion.identity;
+        reloadViewOffset = Vector3.zero;
+        if (ReloadWeight > 0f)
+        {
+            // Reframe the reload for the camera while retaining the relative motion of both hands.
+            Vector3 right = transform.InverseTransformDirection(rightHand.position - view.position);
+            float forward = Mathf.Max(0.03f, 0.55f - right.z);
+            float lift = Mathf.Max(0.12f, -0.34f * (right.z + forward) - right.y);
+            Quaternion bodyToView = view.rotation * Quaternion.Inverse(transform.rotation);
+            reloadViewRotation = Quaternion.Slerp(Quaternion.identity, bodyToView, ReloadWeight);
+            reloadViewOffset = view.position - reloadViewRotation * view.position +
+                view.TransformDirection(new Vector3(0f, lift, forward)) * ReloadWeight;
+        }
+
+        weapon.ApplyReloadPose(ReloadViewPosition(rightHand.position), ReloadViewRotation(rightHand.rotation), ReloadWeight);
     }
 
     private void OnAnimatorIK(int layerIndex)
@@ -110,7 +154,7 @@ public class PlayerBodyAnimation : MonoBehaviour
 
     private void PlaceHand(AvatarIKGoal goal, AvatarIKHint elbow, Transform grip)
     {
-        float weight = grip != null ? 1f : 0f;
+        float weight = grip != null ? 1f - ReloadWeight : 0f;
         animator.SetIKPositionWeight(goal, weight);
         animator.SetIKRotationWeight(goal, weight);
         animator.SetIKHintPositionWeight(elbow, ElbowGuideWeight * weight);

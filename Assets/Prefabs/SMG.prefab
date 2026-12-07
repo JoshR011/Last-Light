@@ -449,7 +449,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   magazineSize: 24
   reserveAmmo: 120
-  reloadSeconds: 1
+  reloadSeconds: 4.2
 --- !u!114 &5438521053447150429
 MonoBehaviour:
   m_ObjectHideFlags: 0

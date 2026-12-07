@@ -1,0 +1,299 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+[DefaultExecutionOrder(-20)]
+public class GameSession : MonoBehaviour
+{
+    private enum State { Menu, Playing, Paused, Dead, Transitioning }
+
+    [SerializeField, Min(1)] private int startingLives = 3;
+    [SerializeField] private Life player;
+
+    private const int SpawnAttempts = 64;
+    private const float SpawnClearance = 0.08f;
+    private const float MinimumDistanceFromDeath = 5f;
+    private const float MinimumDistanceFromEnemy = 4f;
+
+    private State state;
+    private int livesRemaining;
+    private DockHouseTravel travel;
+    private PlayerInput playerInput;
+    private bool pauseRequested;
+    private bool restorePlayerInput;
+    private Vector3 startPosition;
+    private Quaternion startRotation;
+    private SessionScreen screen;
+    private AudioSource deathCue;
+
+    private void Awake()
+    {
+        if (player == null)
+        {
+            Debug.LogError("Assign the map player to Game Session.", this);
+            enabled = false;
+            return;
+        }
+
+        travel = player.GetComponent<DockHouseTravel>();
+        playerInput = player.GetComponent<PlayerInput>();
+        startPosition = player.transform.position;
+        startRotation = player.transform.rotation;
+        screen = new SessionScreen(transform, Continue, Restart, Quit);
+    }
+
+    private void Start()
+    {
+        player.gameObject.SetActive(false);
+        screen.ShowMenu();
+        PauseGameplay();
+    }
+
+    private void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (state == State.Paused)
+            {
+                Continue();
+            }
+            else if (state == State.Playing)
+            {
+                pauseRequested = !pauseRequested;
+            }
+        }
+
+        if (pauseRequested && state == State.Playing && (travel == null || !travel.IsTransitioning))
+        {
+            pauseRequested = false;
+            state = State.Paused;
+            restorePlayerInput = playerInput != null && playerInput.inputIsActive;
+            if (restorePlayerInput)
+            {
+                playerInput.DeactivateInput();
+            }
+
+            PauseGameplay();
+            AudioListener.pause = true;
+            screen.ShowPause();
+        }
+    }
+
+    internal bool HandlePlayerDeath(Life deadPlayer)
+    {
+        if (!isActiveAndEnabled || deadPlayer != player)
+        {
+            return false;
+        }
+
+        if (state == State.Playing || state == State.Paused)
+        {
+            pauseRequested = false;
+            restorePlayerInput = false;
+            AudioListener.pause = false;
+            livesRemaining--;
+            state = State.Transitioning;
+            StartCoroutine(ShowDeath());
+        }
+        return true;
+    }
+
+    private IEnumerator ShowDeath()
+    {
+        // Door travel must finish moving the player before their root can be disabled.
+        while (travel != null && travel.IsTransitioning)
+        {
+            yield return null;
+        }
+
+        deathCue = player.GetComponent<PlayerHealthAudio>()?.PlayDeath(false);
+        player.gameObject.SetActive(false);
+        screen.ShowDeath(livesRemaining > 0);
+        PauseGameplay();
+        state = State.Dead;
+
+        if (deathCue != null)
+        {
+            AudioSource cue = deathCue;
+            yield return new WaitForSecondsRealtime(cue.clip.length);
+            if (deathCue == cue)
+            {
+                StopDeathCue();
+            }
+        }
+    }
+
+    private void Continue()
+    {
+        bool canRespawn = state == State.Dead && livesRemaining > 0;
+        if (state == State.Menu)
+        {
+            livesRemaining = Mathf.Max(1, startingLives);
+        }
+        else if (state != State.Paused && !canRespawn)
+        {
+            return;
+        }
+
+        state = State.Transitioning;
+        screen.DisableActions();
+        StartCoroutine(canRespawn ? Respawn() : BeginGameplay());
+    }
+
+    private void Restart()
+    {
+        if (state != State.Paused && state != State.Dead)
+        {
+            return;
+        }
+
+        state = State.Transitioning;
+        screen.DisableActions();
+        StopDeathCue();
+        SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
+    }
+
+    private IEnumerator BeginGameplay()
+    {
+        // Let the UI click finish before enabling the player's fire input.
+        yield return null;
+        ResumeGameplay();
+    }
+
+    private IEnumerator Respawn()
+    {
+        yield return null;
+        StopDeathCue();
+
+        AsyncOperation unloadInterior = travel != null ? travel.ReturnToMapForRespawn() : null;
+        if (unloadInterior != null)
+        {
+            yield return unloadInterior;
+        }
+
+        player.GetComponent<PlayerCrouchSlide>()?.ResetForRespawn();
+        player.GetComponent<PlayerMovement>()?.ResetForRespawn();
+        player.GetComponent<PlayerDash>()?.ResetForRespawn();
+        Vector3 position = FindRespawnPosition();
+        player.transform.SetPositionAndRotation(position, startRotation);
+        if (player.TryGetComponent(out Rigidbody body))
+        {
+            body.position = position;
+            body.rotation = startRotation;
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+        player.RestorePlayerHealth();
+        ResumeGameplay();
+    }
+
+    private Vector3 FindRespawnPosition()
+    {
+        if (!player.TryGetComponent(out CapsuleCollider capsule))
+        {
+            return startPosition;
+        }
+
+        NavMeshTriangulation mesh = NavMesh.CalculateTriangulation();
+        if (mesh.indices.Length < 3)
+        {
+            return startPosition;
+        }
+
+        Vector3 scale = player.transform.lossyScale;
+        float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float halfHeight = Mathf.Max(capsule.height * Mathf.Abs(scale.y) * 0.5f, radius);
+        Vector3 capsuleCenter = startRotation * Vector3.Scale(capsule.center, scale);
+        int enemyLayers = LayerMask.GetMask("Enemy");
+        Vector3 deathPosition = player.transform.position;
+
+        for (int attempt = 0; attempt < SpawnAttempts; attempt++)
+        {
+            int index = Random.Range(0, mesh.indices.Length / 3) * 3;
+            Vector3 first = mesh.vertices[mesh.indices[index]];
+            Vector3 second = mesh.vertices[mesh.indices[index + 1]];
+            Vector3 third = mesh.vertices[mesh.indices[index + 2]];
+            Vector3 point = Vector3.Lerp(first, Vector3.Lerp(second, third, Random.value), Mathf.Sqrt(Random.value));
+
+            if ((point - deathPosition).sqrMagnitude < MinimumDistanceFromDeath * MinimumDistanceFromDeath ||
+                !Physics.Raycast(point + Vector3.up, Vector3.down, out RaycastHit ground,
+                    2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.5f ||
+                Physics.CheckSphere(ground.point, MinimumDistanceFromEnemy, enemyLayers, QueryTriggerInteraction.Ignore))
+            {
+                continue;
+            }
+
+            Vector3 bottom = ground.point + Vector3.up * (radius + SpawnClearance);
+            Vector3 top = bottom + Vector3.up * ((halfHeight - radius) * 2f);
+            if (!Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                return (bottom + top) * 0.5f - capsuleCenter;
+            }
+        }
+
+        // The authored starting point remains available if the sampled spots are blocked.
+        return startPosition;
+    }
+
+    private void PauseGameplay()
+    {
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void ResumeGameplay()
+    {
+        screen.Hide();
+        player.gameObject.SetActive(true);
+        Physics.SyncTransforms();
+        if (restorePlayerInput && playerInput.isActiveAndEnabled)
+        {
+            playerInput.ActivateInput();
+        }
+        restorePlayerInput = false;
+        state = State.Playing;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        Cursor.lockState = InventoryManager.IsInventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = InventoryManager.IsInventoryOpen;
+    }
+
+    private void StopDeathCue()
+    {
+        if (deathCue != null)
+        {
+            deathCue.Stop();
+            Destroy(deathCue.gameObject);
+            deathCue = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (screen != null && state != State.Playing)
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+    }
+
+    private void Quit()
+    {
+        if (state != State.Menu && state != State.Paused && state != State.Dead)
+        {
+            return;
+        }
+
+        state = State.Transitioning;
+        screen.DisableActions();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+}

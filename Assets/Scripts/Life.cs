@@ -29,13 +29,23 @@ public class Life : MonoBehaviour
 
     // Projectile feedback receives the surface hit while other damage sources keep using TakeDamage.
     public event System.Action<Vector3, Vector3> ProjectileHit;
+    internal event System.Action<Vector3> HitByShotFrom;
 
     public void TakeProjectileDamage(float damageAmount, Vector3 hitPoint, Vector3 hitNormal)
+    {
+        TakeProjectileDamage(damageAmount, hitPoint, hitNormal, null);
+    }
+
+    internal void TakeProjectileDamage(float damageAmount, Vector3 hitPoint, Vector3 hitNormal, Vector3? shotOrigin)
     {
         // Rejected damage must not produce blood or other hit feedback.
         if (damageAmount <= 0f || currentHealth <= 0f) return;
         TakeDamage(damageAmount);
         ProjectileHit?.Invoke(hitPoint, hitNormal);
+        if (currentHealth > 0f && shotOrigin.HasValue)
+        {
+            HitByShotFrom?.Invoke(shotOrigin.Value);
+        }
     }
 
     public void TakeDamage(float damageAmount)
@@ -61,8 +71,20 @@ public class Life : MonoBehaviour
     public void PlayerDied()
     {
         Debug.Log("you died", this);
+        GameSession session = FindFirstObjectByType<GameSession>();
+        if (session != null && session.HandlePlayerDeath(this))
+        {
+            return;
+        }
+
         GetComponent<PlayerHealthAudio>()?.PlayDeath();
         DestroyObject();
+    }
+
+    internal void RestorePlayerHealth()
+    {
+        currentHealth = PlayerMaxHealth;
+        depletionHandled = false;
     }
 
     // Keep this public so Inspector events can use it as the depletion response.

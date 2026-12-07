@@ -39,17 +39,19 @@ public class FirstPersonWeapon : MonoBehaviour
     private AutomaticWeapon automatic;
     private BurstWeapon burst;
     private float holdAimUntil;
+    private Quaternion handToGripRotation = Quaternion.identity;
 
     public Transform Grip => grip;
     internal Transform SupportGrip => supportGrip;
     internal AimPose Pose => aimPose;
+    internal float ReloadProgress => ammo != null ? ammo.ReloadProgress : 0f;
     internal Vector3 HoldOffset { private get; set; }
 
     internal bool WantsFiringPose
     {
         get
         {
-            if (InventoryManager.IsInventoryOpen) return false;
+            if (InventoryManager.IsInventoryOpen || (ammo != null && ammo.IsReloading)) return false;
             if (Time.time < holdAimUntil) return true;
             if (Mouse.current == null || ammo == null || !ammo.HasRoundReady) return false;
 
@@ -93,6 +95,28 @@ public class FirstPersonWeapon : MonoBehaviour
             transform.position += wrist - grip.position +
                 viewTransform.TransformVector(carryOffset * lowered);
         }
+    }
+
+    internal void ApplyReloadPose(Vector3 handPosition, Quaternion handRotation, float weight)
+    {
+        if (grip == null)
+        {
+            return;
+        }
+
+        if (weight <= 0f)
+        {
+            // The humanoid hand bone and the weapon's authored IK grip use different local axes.
+            handToGripRotation = Quaternion.Inverse(handRotation) * grip.rotation;
+            return;
+        }
+
+        Quaternion gripRotation = handRotation * handToGripRotation;
+        Quaternion rotationDelta = gripRotation * Quaternion.Inverse(grip.rotation);
+        Vector3 reloadPosition = handPosition + rotationDelta * (transform.position - grip.position);
+        Quaternion reloadRotation = rotationDelta * transform.rotation;
+        transform.SetPositionAndRotation(Vector3.Lerp(transform.position, reloadPosition, weight),
+            Quaternion.Slerp(transform.rotation, reloadRotation, weight));
     }
 
     public Ray AlignToView()

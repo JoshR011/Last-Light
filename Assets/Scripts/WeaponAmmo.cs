@@ -18,14 +18,20 @@ public class WeaponAmmo : MonoBehaviour
 
     private int roundsInMagazine;
     private bool isReloading;
+    private float reloadStartTime;
+    private float reloadDuration;
 
     // Raised every time a round is fired, so UI like the crosshair can react.
     public static event System.Action Fired;
+    internal static event System.Action<Vector3> GunshotFired;
 
     public int RoundsInMagazine => roundsInMagazine;
     public bool IsReloading => isReloading;
+    internal float ReloadProgress => isReloading && reloadDuration > 0f
+        ? Mathf.Clamp01((Time.time - reloadStartTime) / reloadDuration)
+        : 0f;
 
-    internal bool HasRoundReady => !isReloading && roundsInMagazine > 0;
+    internal bool HasRoundReady => Time.timeScale > 0f && !isReloading && roundsInMagazine > 0;
 
     private void Awake()
     {
@@ -48,16 +54,28 @@ public class WeaponAmmo : MonoBehaviour
 
         roundsInMagazine--;
         Fired?.Invoke();
+        GunshotFired?.Invoke(transform.position);
         return true;
     }
 
     public void OnReload(InputValue value)
     {
         // PlayerInput broadcasts Reload to the active weapon, including on button release.
-        if (value.isPressed && !isReloading && roundsInMagazine != magazineSize && reserveAmmo > 0)
+        if (value.isPressed)
         {
-            StartCoroutine(ReloadMagazine());
+            TryStartReload();
         }
+    }
+
+    internal bool TryStartReload()
+    {
+        if (!isActiveAndEnabled || Time.timeScale <= 0f || isReloading || roundsInMagazine >= magazineSize || reserveAmmo <= 0)
+        {
+            return false;
+        }
+
+        StartCoroutine(ReloadMagazine());
+        return true;
     }
 
     public void AddReserveAmmo(int amount)
@@ -68,7 +86,9 @@ public class WeaponAmmo : MonoBehaviour
     private IEnumerator ReloadMagazine()
     {
         isReloading = true;
-        yield return new WaitForSeconds(reloadSeconds);
+        reloadStartTime = Time.time;
+        reloadDuration = Mathf.Max(0f, reloadSeconds);
+        yield return new WaitForSeconds(reloadDuration);
 
         // Only move as many rounds as the magazine needs and the reserve has.
         int roundsLoaded = Mathf.Min(magazineSize - roundsInMagazine, reserveAmmo);

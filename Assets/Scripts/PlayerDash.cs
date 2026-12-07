@@ -20,12 +20,15 @@ public class PlayerDash : MonoBehaviour
     private bool dashRequested;
     private float nextDashTime;
     private Rigidbody playerRigidbody;
+    private PlayerCrouchSlide crouchSlide;
 
     public float CooldownRemaining => Mathf.Max(0f, nextDashTime - Time.time);
+    private bool IsCrouching => crouchSlide != null && crouchSlide.IsCrouching;
 
     private void Awake()
     {
         playerRigidbody = GetComponent<Rigidbody>();
+        crouchSlide = GetComponent<PlayerCrouchSlide>();
     }
 
     public void OnMove(InputValue value)
@@ -36,7 +39,7 @@ public class PlayerDash : MonoBehaviour
     public void OnDash(InputValue value)
     {
         // Retain a press until the next physics step, ignoring button releases.
-        if (value.isPressed)
+        if (value.isPressed && !IsCrouching)
         {
             dashRequested = true;
         }
@@ -45,6 +48,13 @@ public class PlayerDash : MonoBehaviour
     private void FixedUpdate()
     {
         ApplyDash();
+    }
+
+    internal void ResetForRespawn()
+    {
+        movementInput = Vector2.zero;
+        dashRequested = false;
+        nextDashTime = 0f;
     }
 
     private void ApplyDash()
@@ -56,7 +66,7 @@ public class PlayerDash : MonoBehaviour
 
         dashRequested = false;
 
-        if (CooldownRemaining > 0f)
+        if (IsCrouching || CooldownRemaining > 0f)
         {
             return;
         }

@@ -5,12 +5,15 @@
  * Summary: Handles Rigidbody movement, grounded jumping, and first-person camera look.
  */
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class PlayerMovement : MonoBehaviour
 {
+    internal static event Action<Vector3> WalkingFootstepPlayed;
+
     [Header("Movement")]
     public float speed;
     [Min(0f)]
@@ -57,6 +60,8 @@ public class PlayerMovement : MonoBehaviour
     private Collider playerCollider;
     private PhysicMaterial movementMaterial;
     private PlayerCrouchSlide crouchSlide;
+    private MovingParkourPlatform groundPlatform;
+    internal Vector3 PlatformHorizontalVelocity { get; private set; }
     private float stepTimer;
     private bool waitingForJumpLanding;
     private bool jumpClearedGround;
@@ -157,9 +162,10 @@ public class PlayerMovement : MonoBehaviour
         lastGroundedTime = float.NegativeInfinity;
         waitingForGroundSeparation = true;
 
-        // Starting from the same vertical speed keeps slopes and falling from weakening the jump.
+        // Inherit lift momentum while keeping jump height consistent on stationary ground.
         Vector3 velocity = playerRigidbody.velocity;
-        playerRigidbody.velocity = new Vector3(velocity.x, 0f, velocity.z);
+        float liftSpeed = groundPlatform != null ? groundPlatform.Velocity.y : 0f;
+        playerRigidbody.velocity = new Vector3(velocity.x, liftSpeed, velocity.z);
         playerRigidbody.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
 
         waitingForJumpLanding = true;
@@ -220,6 +226,8 @@ public class PlayerMovement : MonoBehaviour
     {
         // Door travel can disable movement and teleport the player away from the old floor.
         groundContacts.Clear();
+        groundPlatform = null;
+        PlatformHorizontalVelocity = Vector3.zero;
         stepTimer = 0f;
         waitingForJumpLanding = false;
         jumpClearedGround = false;
@@ -232,6 +240,16 @@ public class PlayerMovement : MonoBehaviour
     private void OnDestroy()
     {
         Destroy(movementMaterial);
+    }
+
+    internal void ResetForRespawn()
+    {
+        movementForce = Vector2.zero;
+        yawInput = 0f;
+        pitchInput = 0f;
+        pendingYawDegrees = 0f;
+        cameraPitchDegrees = 0f;
+        cameraTransform.localRotation = Quaternion.identity;
     }
 
     private void Update()
@@ -279,11 +297,11 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        Vector3 velocity = playerRigidbody.velocity;
+        Vector3 velocity = playerRigidbody.velocity - PlatformHorizontalVelocity;
         float groundSpeed = new Vector2(velocity.x, velocity.z).magnitude;
         // Require both input and ground speed so pushing into a wall stays quiet.
         if (!grounded || waitingForGroundSeparation ||
-            (crouchSlide != null && crouchSlide.IsSliding) ||
+            (crouchSlide != null && crouchSlide.IsCrouching) ||
             movementForce.sqrMagnitude < 0.01f || groundSpeed < 0.5f)
         {
             stepTimer = 0f;
@@ -296,36 +314,66 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        PlayFootSound(grassWalk, woodWalk);
+        if (PlayFootSound(grassWalk, woodWalk))
+        {
+            WalkingFootstepPlayed?.Invoke(transform.position);
+        }
         stepTimer = 0.45f;
     }
 
-    private void PlayFootSound(AudioClip grass, AudioClip wood)
+    private bool PlayFootSound(AudioClip grass, AudioClip wood)
     {
         DockHouseTravel travel = GetComponent<DockHouseTravel>();
         AudioClip step = travel != null && travel.IsInside ? wood : grass;
-        if (footstepSound != null && step != null)
+        if (footstepSound == null || step == null)
         {
-            footstepSound.clip = step;
-            footstepSound.Play();
+            return false;
         }
+
+        footstepSound.clip = step;
+        footstepSound.Play();
+        return true;
     }
 
     private void ApplyHorizontalDrag()
     {
+        bool grounded = IsGrounded();
+        groundPlatform = grounded && !waitingForGroundSeparation ? FindGroundPlatform() : null;
         Vector3 velocity = playerRigidbody.velocity;
         float damping = Mathf.Clamp01(1f - horizontalDrag * Time.fixedDeltaTime);
-        Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z) * damping;
+        Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+        if (groundPlatform != null)
+        {
+            // Brake relative to the deck. Leaving it keeps the player's world momentum.
+            horizontalVelocity -= PlatformHorizontalVelocity;
+        }
+        horizontalVelocity *= damping;
 
         // Replace the missing floor friction with quick braking when movement is released.
         // Braking only on the ground preserves jump momentum and never slows the fall.
-        if (movementForce.sqrMagnitude < 0.01f && IsGrounded())
+        if (movementForce.sqrMagnitude < 0.01f && grounded && !waitingForGroundSeparation)
         {
             horizontalVelocity = Vector3.MoveTowards(
                 horizontalVelocity, Vector3.zero, groundBrakingDeceleration * Time.fixedDeltaTime);
         }
 
-        playerRigidbody.velocity = new Vector3(horizontalVelocity.x, velocity.y, horizontalVelocity.z);
+        Vector3 surfaceVelocity = groundPlatform != null ? groundPlatform.Velocity : Vector3.zero;
+        PlatformHorizontalVelocity = new Vector3(surfaceVelocity.x, 0f, surfaceVelocity.z);
+        playerRigidbody.velocity = horizontalVelocity + PlatformHorizontalVelocity + Vector3.up * velocity.y;
+    }
+
+    private MovingParkourPlatform FindGroundPlatform()
+    {
+        foreach (Collider groundContact in groundContacts)
+        {
+            Rigidbody support = groundContact.attachedRigidbody;
+            if (support != null && support.TryGetComponent(out MovingParkourPlatform platform) && platform.isActiveAndEnabled)
+            {
+                return platform;
+            }
+        }
+
+        return null;
     }
 
     private void ApplyMovement()

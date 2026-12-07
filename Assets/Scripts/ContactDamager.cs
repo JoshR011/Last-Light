@@ -19,11 +19,13 @@ public class ContactDamager : MonoBehaviour
     private Rigidbody projectileBody;
     private Collider projectileCollider;
     private SphereCollider projectileSphere;
+    private Vector3 shotOrigin;
     private Vector3 previousPosition;
     private readonly RaycastHit[] sweepHits = new RaycastHit[8];
 
     private void Awake()
     {
+        shotOrigin = transform.position;
         projectileBody = GetComponent<Rigidbody>();
         projectileCollider = GetComponent<Collider>();
         projectileSphere = GetComponent<SphereCollider>();
@@ -124,6 +126,6 @@ public class ContactDamager : MonoBehaviour
         Destroy(gameObject);
 
         Life targetLife = other.GetComponentInParent<Life>();
-        if (targetLife != null) targetLife.TakeProjectileDamage(damageAmount, hitPoint, hitNormal);
+        if (targetLife != null) targetLife.TakeProjectileDamage(damageAmount, hitPoint, hitNormal, shotOrigin);
     }
 }
