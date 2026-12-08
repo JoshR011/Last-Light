@@ -21,6 +21,8 @@ public class SpawningManager : MonoBehaviour
     private float spawnRadius = 10f;
     [SerializeField, Min(0.1f)] private float spawnInterval = 5f;
     [SerializeField, Min(1)] private int maxAlive = 6;
+    [SerializeField, Tooltip("Optional terrain material where zombies cannot spawn.")]
+    private Material excludedGroundMaterial;
 
     private readonly List<NavMeshAgent> spawnedZombies = new List<NavMeshAgent>();
     private Transform player;
@@ -87,7 +89,7 @@ public class SpawningManager : MonoBehaviour
             toPlayer.y = 0f;
             float distanceSquared = toPlayer.sqrMagnitude;
             // Sampling can move a point across either distance limit.
-            if (distanceSquared < minDistanceSquared || distanceSquared > maxDistanceSquared)
+            if (distanceSquared < minDistanceSquared || distanceSquared > maxDistanceSquared || IsExcludedGround(hit.position))
             {
                 continue;
             }
@@ -105,5 +107,29 @@ public class SpawningManager : MonoBehaviour
             spawnedZombies.Add(zombie);
             return;
         }
+    }
+
+    private bool IsExcludedGround(Vector3 position)
+    {
+        if (excludedGroundMaterial == null ||
+            !Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1f,
+                WorldPickup.SolidWorldLayers, QueryTriggerInteraction.Ignore) ||
+            hit.triangleIndex < 0 || hit.collider is not MeshCollider ground || !ground.TryGetComponent(out MeshRenderer renderer))
+        {
+            return false;
+        }
+
+        // Ground sectors share a mesh across several materials, so check the submesh under the spawn point.
+        Mesh mesh = ground.sharedMesh;
+        Material[] materials = renderer.sharedMaterials;
+        int triangle = hit.triangleIndex;
+        for (int i = 0; i < mesh.subMeshCount && i < materials.Length; i++)
+        {
+            int triangleCount = (int)mesh.GetIndexCount(i) / 3;
+            if (triangle < triangleCount) return materials[i] == excludedGroundMaterial;
+            triangle -= triangleCount;
+        }
+
+        return false;
     }
 }

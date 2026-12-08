@@ -21,7 +21,8 @@ internal sealed class SessionScreen
     private readonly Button quit;
     private readonly Font font;
 
-    internal SessionScreen(Transform owner, UnityAction continueAction, UnityAction restartAction, UnityAction quitAction)
+    internal SessionScreen(Transform owner, UnityAction continueAction, UnityAction restartAction, UnityAction quitAction,
+        RuntimePlatform platform)
     {
         if (Object.FindFirstObjectByType<EventSystem>() == null)
         {
@@ -55,7 +56,15 @@ internal sealed class SessionScreen
         primary = CreateButton("Play", continueAction);
         primaryLabel = primary.GetComponentInChildren<Text>();
         restart = CreateButton("Restart", restartAction);
-        quit = CreateButton("Quit", quitAction);
+        quit = CreateButton("Quit");
+        if (platform == RuntimePlatform.WebGLPlayer)
+        {
+            quit.gameObject.SetActive(false);
+        }
+        else
+        {
+            quit.onClick.AddListener(quitAction);
+        }
         panel.SetActive(false);
     }
 
@@ -72,6 +81,11 @@ internal sealed class SessionScreen
     internal void ShowPause()
     {
         Show("Paused", Foreground, "Resume", true, true);
+    }
+
+    internal void ShowVictory()
+    {
+        Show("You Win", Foreground, null, true);
     }
 
     private void Show(string heading, Color color, string action, bool showRestart, bool showWorld = false)
@@ -108,7 +122,7 @@ internal sealed class SessionScreen
         backdropCamera.SetActive(false);
     }
 
-    private Button CreateButton(string label, UnityAction action)
+    private Button CreateButton(string label, UnityAction action = null)
     {
         var item = new GameObject(label + " Button", typeof(RectTransform), typeof(Image), typeof(Button));
         item.transform.SetParent(panel.transform, false);
@@ -121,7 +135,7 @@ internal sealed class SessionScreen
         colors.selectedColor = colors.highlightedColor;
         colors.pressedColor = new Color32(88, 95, 102, 255);
         button.colors = colors;
-        button.onClick.AddListener(action);
+        if (action != null) button.onClick.AddListener(action);
         Text text = CreateText(item.transform, "Label", label, 25);
         text.rectTransform.anchorMin = Vector2.zero;
         text.rectTransform.anchorMax = Vector2.one;

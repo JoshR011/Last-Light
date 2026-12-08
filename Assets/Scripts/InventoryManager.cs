@@ -2,9 +2,10 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-19
  * Date Last Updated: 2026-11-20
- * Summary: Connects FantasticUI weapon slots to the player's pickup and equip flow.
+ * Summary: Handles pickups, consumable use, and weapon selection in the inventory and hotbar.
  */
 
+using System;
 using System.Collections.Generic;
 using MyIndieGames.FantasticUI;
 using TMPro;
@@ -28,19 +29,28 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private PlayerHud hudPrefab;
     [SerializeField] private PlayerHud sceneHud;
 
-    [Header("Weapon Icons")]
+    [Header("Item Icons")]
     [SerializeField] private Sprite pistolIcon;
     [SerializeField] private Sprite rifleIcon;
     [SerializeField] private Sprite smgIcon;
+    [SerializeField] private Sprite batteryIcon;
+    [SerializeField] private Sprite healingPotionIcon;
 
     private static InventoryManager instance;
     private readonly Dictionary<WeaponType, FantasticItem> weaponItems = new Dictionary<WeaponType, FantasticItem>();
     private readonly Dictionary<FantasticItem, GameObject> weaponModels = new Dictionary<FantasticItem, GameObject>();
+    private readonly Dictionary<float, FantasticItem> healingPotions = new Dictionary<float, FantasticItem>();
+    private readonly Dictionary<FantasticItem, Func<bool>> consumableEffects = new Dictionary<FantasticItem, Func<bool>>();
+    private FantasticItem battery;
     private PlayerHud hud;
     private GraphicRaycaster raycaster;
     private PlayerInput playerInput;
     private Life playerLife;
     private PlayerDash playerDash;
+    private FlashlightController flashlight;
+    private Transform player;
+    private DockHouseTravel travel;
+    private GameSession gameSession;
     private int displayedDashTenths;
     private GameObject equippedWeapon;
     private WeaponAmmo equippedAmmo;
@@ -51,6 +61,8 @@ public class InventoryManager : MonoBehaviour
 
     public static bool IsInventoryOpen => instance != null && instance.inventoryOpen;
     public static WeaponAmmo EquippedAmmo => instance != null ? instance.equippedAmmo : null;
+    internal static WorldPickup NearbyPickup { get; private set; }
+    internal static bool PickupPressUsed { get; private set; }
     internal FirstPersonWeapon EquippedFirstPersonWeapon { get; private set; }
 
     private void Awake()
@@ -94,24 +106,81 @@ public class InventoryManager : MonoBehaviour
     private void RegisterWeapon(WeaponType type, GameObject weapon, Sprite icon, string displayName, string description)
     {
         weapon.SetActive(false);
-        FantasticItem item = ScriptableObject.CreateInstance<FantasticItem>();
-        item.name = displayName;
-        item.DisplayName = displayName;
-        item.Description = description;
-        item.Icon = icon;
-        item.Category = FantasticItemCategory.Weapon;
+        FantasticItem item = CreateItem(displayName, description, icon, FantasticItemCategory.Weapon);
         weaponItems.Add(type, item);
         weaponModels.Add(item, weapon);
     }
 
     public bool TryCollectWeapon(WeaponType weaponType)
     {
-        if (hud == null || !weaponItems.TryGetValue(weaponType, out FantasticItem item))
+        return weaponItems.TryGetValue(weaponType, out FantasticItem item) && TryStoreItem(item);
+    }
+
+    internal bool TryCollectGem(GemColor color) => gameSession != null && gameSession.TryCollectGem(playerLife, color);
+
+    internal bool TryCollectBattery()
+    {
+        if (battery == null)
         {
-            return false;
+            battery = RegisterConsumable("Battery", "Fully recharges the flashlight.", batteryIcon,
+                () => flashlight != null && flashlight.TryRecharge());
         }
 
-        return hud.hotbar.Add(item) == 0 || hud.bag.Add(item) == 0;
+        return TryStoreItem(battery);
+    }
+
+    internal bool TryCollectHealingPotion(float amount)
+    {
+        if (!(amount > 0f)) return false;
+
+        if (!healingPotions.TryGetValue(amount, out FantasticItem potion))
+        {
+            potion = RegisterConsumable("Healing Potion", $"Restores up to {amount:0.##} health.", healingPotionIcon,
+                () => TryHeal(amount));
+            healingPotions.Add(amount, potion);
+        }
+
+        return TryStoreItem(potion);
+    }
+
+    private bool TryStoreItem(FantasticItem item) => hud != null && (hud.hotbar.Add(item) == 0 || hud.bag.Add(item) == 0);
+
+    private FantasticItem RegisterConsumable(string displayName, string description, Sprite icon, Func<bool> effect)
+    {
+        FantasticItem item = CreateItem(displayName, description, icon, FantasticItemCategory.Consumable);
+        item.MaxStack = 10;
+        consumableEffects.Add(item, effect);
+        return item;
+    }
+
+    private static FantasticItem CreateItem(string displayName, string description, Sprite icon, FantasticItemCategory category)
+    {
+        FantasticItem item = ScriptableObject.CreateInstance<FantasticItem>();
+        item.name = displayName;
+        item.DisplayName = displayName;
+        item.Description = description;
+        item.Icon = icon;
+        item.Category = category;
+        return item;
+    }
+
+    private bool TryHeal(float amount)
+    {
+        if (playerLife == null || playerLife.currentHealth >= Life.PlayerMaxHealth) return false;
+
+        playerLife.currentHealth = Mathf.Min(Life.PlayerMaxHealth, playerLife.currentHealth + amount);
+        playerLife.GetComponent<PlayerDamageFeedback>()?.ShowHealFlash();
+        playerLife.GetComponent<PlayerHealthAudio>()?.PlayHeal();
+        return true;
+    }
+
+    private void UseConsumable(FantasticSlot slot)
+    {
+        if (CanUseItems() && !slot.IsEmpty && consumableEffects.TryGetValue(slot.Item, out Func<bool> effect) && effect())
+        {
+            slot.Remove();
+            FantasticTooltip.Hide();
+        }
     }
 
     private void OnSlot1() => SelectInventorySlot(0);
@@ -206,12 +275,38 @@ public class InventoryManager : MonoBehaviour
 
     private void Update()
     {
+        NearbyPickup = null;
+        PickupPressUsed = false;
+        if (!CanUseItems()) return;
+
+        Keyboard keyboard = Keyboard.current;
+        bool gameplayInputActive = playerInput == null || playerInput.inputIsActive;
         // Read Tab directly so it can close the inventory even while gameplay input is disabled.
-        if (Time.timeScale > 0f && hud != null && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame &&
-            (inventoryOpen || playerInput == null || playerInput.inputIsActive))
+        if (keyboard != null && keyboard.tabKey.wasPressedThisFrame && (inventoryOpen || gameplayInputActive))
         {
             hud.inventoryWindow.Toggle();
+            return;
         }
+
+        if (inventoryOpen || !gameplayInputActive) return;
+
+        NearbyPickup = WorldPickup.FindClosest(player.position + Vector3.up * 1.2f);
+        if (NearbyPickup != null && keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        {
+            PickupPressUsed = true;
+            NearbyPickup.TryCollect(this);
+        }
+
+        if (selectedSlotIndex >= 0 && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            UseConsumable(hud.hotbar.Slots[selectedSlotIndex]);
+        }
+    }
+
+    private bool CanUseItems()
+    {
+        return hud != null && Time.timeScale > 0f && Application.isFocused &&
+            (playerLife == null || playerLife.currentHealth > 0f) && (travel == null || !travel.IsTransitioning);
     }
 
     private void OnInventoryVisibilityChanged(FantasticWindow window, bool open)
@@ -256,6 +351,11 @@ public class InventoryManager : MonoBehaviour
 
     private void OnDisable()
     {
+        if (instance == this)
+        {
+            NearbyPickup = null;
+            PickupPressUsed = false;
+        }
         if (hud != null)
         {
             if (inventoryOpen)
@@ -277,6 +377,10 @@ public class InventoryManager : MonoBehaviour
             Destroy(hud.gameObject);
         }
         foreach (FantasticItem item in weaponItems.Values)
+        {
+            Destroy(item);
+        }
+        foreach (FantasticItem item in consumableEffects.Keys)
         {
             Destroy(item);
         }
@@ -311,9 +415,13 @@ public class InventoryManager : MonoBehaviour
 
         playerLife = GetComponentInParent<Life>();
         playerDash = GetComponentInParent<PlayerDash>();
-        Transform player = playerInput != null ? playerInput.transform : transform.root;
+        player = playerInput != null ? playerInput.transform : transform.root;
+        travel = player.GetComponent<DockHouseTravel>();
+        gameSession = FindFirstObjectByType<GameSession>();
+        flashlight = player.GetComponentInChildren<FlashlightController>(true);
         hud.BindCompass(player);
-        hud.BindFlashlight(player.GetComponentInChildren<FlashlightController>());
+        hud.BindFlashlight(flashlight);
+        hud.BindSession(gameSession);
         if (playerLife != null)
         {
             hud.healthBar.SetValues(playerLife.currentHealth, Life.PlayerMaxHealth, true);
@@ -325,8 +433,26 @@ public class InventoryManager : MonoBehaviour
             // Capture this iteration's index so each listener selects its own slot.
             int slotIndex = index;
             FantasticSlot slot = hotbarSlots[index];
-            slot.GetComponent<Button>().onClick.AddListener(() => SelectInventorySlot(slotIndex));
-            slot.OnUse.AddListener(_ => SelectInventorySlot(slotIndex));
+            slot.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (!slot.IsEmpty && slot.Item.Category == FantasticItemCategory.Consumable)
+                {
+                    UseConsumable(slot);
+                }
+                else
+                {
+                    SelectInventorySlot(slotIndex);
+                }
+            });
+            slot.OnUse.AddListener(usedSlot =>
+            {
+                if (weaponModels.ContainsKey(usedSlot.Item)) SelectInventorySlot(slotIndex);
+            });
+        }
+        foreach (FantasticSlot slot in hud.bag.Slots)
+        {
+            slot.LeftDoubleClickOnly = true;
+            slot.OnUse.AddListener(UseConsumable);
         }
         hud.hotbar.OnChanged.AddListener(() => hotbarChanged = true);
     }

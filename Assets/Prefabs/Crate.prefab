@@ -25,6 +25,21 @@ PrefabInstance:
       objectReference: {fileID: 114000, guid: 15dcb17e42bd4b67b9eb576720851dd8, type: 3}
     - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
         type: 3}
+      propertyPath: consumableDrops.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
+        type: 3}
+      propertyPath: consumableDrops.Array.data[0]
+      value:
+      objectReference: {fileID: 2330339365042494234, guid: f79fffbb8465bda4e8c7b71ac24ad66e, type: 3}
+    - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
+        type: 3}
+      propertyPath: consumableDrops.Array.data[1]
+      value:
+      objectReference: {fileID: 4771938080542812854, guid: 570c71b77f2371e499990505ac22d0d9, type: 3}
+    - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
+        type: 3}
       propertyPath: explosionEffect
       value:
       objectReference: {fileID: 1000000002, guid: bbd0301566e24b9981d2389b95046c73, type: 3}

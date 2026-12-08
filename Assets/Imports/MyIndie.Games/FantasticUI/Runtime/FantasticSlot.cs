@@ -44,6 +44,8 @@ namespace MyIndieGames.FantasticUI
 
         public bool AllowDrag { get => allowDrag; set => allowDrag = value; }
 
+        public bool LeftDoubleClickOnly { get; set; }
+
         public bool AcceptAnyCategory { get => acceptAnyCategory; set => acceptAnyCategory = value; }
 
         public List<FantasticItemCategory> AcceptedCategories => acceptedCategories;
@@ -245,7 +247,10 @@ namespace MyIndieGames.FantasticUI
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData.button == PointerEventData.InputButton.Right || eventData.clickCount >= 2)
+            bool use = LeftDoubleClickOnly
+                ? eventData.button == PointerEventData.InputButton.Left && eventData.clickCount == 2
+                : eventData.button == PointerEventData.InputButton.Right || eventData.clickCount >= 2;
+            if (use)
             {
                 Use();
             }

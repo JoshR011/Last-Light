@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-04
  * Date Last Updated: 2026-11-20
- * Summary: Plays a break effect and sound, drops a weapon, and resolves the crate puzzle or reveals a hint.
+ * Summary: Plays break effects, drops loot, and resolves the crate puzzle or reveals a hint.
  */
 
 using UnityEngine;
@@ -22,8 +22,9 @@ public class Crate : MonoBehaviour
     [Min(0.1f)]
     public float explosionLifetime = 20f;
 
-    [Header("Weapon Drops")]
+    [Header("Loot Drops")]
     public WeaponPickup[] weaponDrops;
+    [SerializeField] private WorldPickup[] consumableDrops;
 
     private Life crateLife;
     private bool isBroken;
@@ -54,7 +55,8 @@ public class Crate : MonoBehaviour
         Vector3 position = crateCollider != null ? crateCollider.bounds.center : transform.position;
         SpawnExplosion(position);
         if (breakSound != null) AudioSource.PlayClipAtPoint(breakSound, position);
-        DropWeapon();
+        DropPickup(weaponDrops, position);
+        DropPickup(consumableDrops, position + Vector3.right * 0.4f);
         ResolvePuzzle();
 
         // Remove the broken crate so it cannot obstruct the player or produce more hints.
@@ -68,50 +70,47 @@ public class Crate : MonoBehaviour
         {
             Debug.LogWarning("Crate broke without an active CrateManager; no hint can be shown.", this);
         }
-        else if (!manager.IsSolved && manager.winningCrate != null)
+        else
         {
-            Crate target = manager.winningCrate;
-            // The winning crate ends the search, so it does not need to reveal another hint.
-            if (target == this)
-            {
-                manager.CompletePuzzle();
-                print("You found the right crate!");
-            }
-            else
+            Crate target = manager.GetHintTargetAfterBreak(this);
+            if (target != null)
             {
                 SpawnDirectionalHint(target);
             }
         }
     }
 
-    private void DropWeapon()
+    private void DropPickup(WorldPickup[] drops, Vector3 origin)
     {
-        if (weaponDrops == null || weaponDrops.Length == 0)
+        if (drops == null || drops.Length == 0)
         {
             return;
         }
 
-        WeaponPickup pickup = weaponDrops[Random.Range(0, weaponDrops.Length)];
+        WorldPickup pickup = drops[Random.Range(0, drops.Length)];
         if (pickup == null)
         {
             return;
         }
 
-        Collider crateCollider = GetComponent<Collider>();
-        Vector3 position = crateCollider != null ? crateCollider.bounds.center : transform.position;
+        Vector3 position = origin;
         float nearestSurface = float.PositiveInfinity;
-        // Ignore combat actors and the crate itself so the weapon rests on the floor below it.
-        int surfaceLayers = ~LayerMask.GetMask("Player", "Enemy", "PlayerBullet", "Weapon", "Ignore Raycast");
-        foreach (RaycastHit hit in Physics.RaycastAll(position, Vector3.down, 100f, surfaceLayers, QueryTriggerInteraction.Ignore))
+        foreach (RaycastHit hit in Physics.RaycastAll(origin, Vector3.down, 100f, WorldPickup.SolidWorldLayers, QueryTriggerInteraction.Ignore))
         {
             if (!hit.collider.transform.IsChildOf(transform) && hit.normal.y > 0.5f && hit.distance < nearestSurface)
             {
                 nearestSurface = hit.distance;
-                position = hit.point + Vector3.up * 0.03f;
+                position = hit.point;
             }
         }
 
-        Instantiate(pickup, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        WorldPickup drop = Instantiate(pickup, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        Renderer model = drop.GetComponentInChildren<Renderer>();
+        if (model != null && nearestSurface < float.PositiveInfinity)
+        {
+            // The pickup prefabs have different pivots. Rest the visible model above the floor.
+            drop.transform.position += Vector3.up * (position.y - model.bounds.min.y + 0.03f);
+        }
     }
 
     private void SpawnExplosion(Vector3 position)

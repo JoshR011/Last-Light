@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -46,11 +47,13 @@ public class PlayerMovement : MonoBehaviour
 
     private const float MaximumPitchDegrees = 80f;
     private const float MinimumGroundNormalY = 0.5f;
+    // Keep the existing sensitivity tuning at its 60 FPS reference while using degrees per pixel.
+    private const float PointerSensitivityScale = 1f / 60f;
     private readonly HashSet<Collider> groundContacts = new HashSet<Collider>();
     private Vector2 movementForce;
-    private float yawInput;
+    private Vector2 lookInput;
+    private bool lookInputIsDelta;
     private float pendingYawDegrees;
-    private float pitchInput;
     private float cameraPitchDegrees;
     private bool jumpRequested;
     private float jumpBufferExpiresAt = float.NegativeInfinity;
@@ -58,6 +61,7 @@ public class PlayerMovement : MonoBehaviour
     private bool waitingForGroundSeparation;
     private Rigidbody playerRigidbody;
     private Collider playerCollider;
+    private PlayerInput playerInput;
     private PhysicMaterial movementMaterial;
     private PlayerCrouchSlide crouchSlide;
     private MovingParkourPlatform groundPlatform;
@@ -75,6 +79,7 @@ public class PlayerMovement : MonoBehaviour
         // Cache these components once because movement and ground checks reuse them throughout play.
         playerRigidbody = GetComponent<Rigidbody>();
         playerCollider = GetComponent<Collider>();
+        playerInput = GetComponent<PlayerInput>();
         crouchSlide = GetComponent<PlayerCrouchSlide>();
         ConfigureMovementPhysics();
     }
@@ -108,10 +113,11 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnLook(InputValue value)
     {
-        // Separate yaw from pitch so looking upward does not tilt the player's physics body.
-        Vector2 lookInput = value.Get<Vector2>();
-        yawInput = lookInput.x * rotationSpeed;
-        pitchInput = lookInput.y * verticalLookSpeed;
+        if (!isActiveAndEnabled) return;
+
+        // Pointer deltas already contain all motion reported in the current input update.
+        lookInput = value.Get<Vector2>();
+        lookInputIsDelta = playerInput?.actions?.FindAction("Player/Look")?.activeControl is DeltaControl;
     }
 
     public void OnJump(InputValue value)
@@ -225,6 +231,8 @@ public class PlayerMovement : MonoBehaviour
     private void OnDisable()
     {
         // Door travel can disable movement and teleport the player away from the old floor.
+        lookInput = Vector2.zero;
+        pendingYawDegrees = 0f;
         groundContacts.Clear();
         groundPlatform = null;
         PlatformHorizontalVelocity = Vector3.zero;
@@ -245,8 +253,7 @@ public class PlayerMovement : MonoBehaviour
     internal void ResetForRespawn()
     {
         movementForce = Vector2.zero;
-        yawInput = 0f;
-        pitchInput = 0f;
+        lookInput = Vector2.zero;
         pendingYawDegrees = 0f;
         cameraPitchDegrees = 0f;
         cameraTransform.localRotation = Quaternion.identity;
@@ -254,9 +261,19 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        // Accumulate look input so physics steps neither lose nor repeat rendered-frame turns.
-        pendingYawDegrees += yawInput * Time.deltaTime;
-        UpdateCameraPitch();
+        // A pointer reports displacement. Sticks and hats continue to turn at a rate while held.
+        Vector2 lookStep = lookInput * (lookInputIsDelta ? PointerSensitivityScale : Time.deltaTime);
+        if (lookInputIsDelta) lookInput = Vector2.zero;
+
+        if (Time.timeScale <= 0f || InventoryManager.IsInventoryOpen)
+        {
+            pendingYawDegrees = 0f;
+            return;
+        }
+
+        // Accumulate yaw so physics steps neither lose nor repeat rendered-frame turns.
+        pendingYawDegrees += lookStep.x * rotationSpeed;
+        UpdateCameraPitch(lookStep.y * verticalLookSpeed);
     }
 
     private void FixedUpdate()
@@ -393,10 +410,10 @@ public class PlayerMovement : MonoBehaviour
         pendingYawDegrees = 0f;
     }
 
-    private void UpdateCameraPitch()
+    private void UpdateCameraPitch(float pitchDegrees)
     {
         // Subtract vertical input so moving the mouse upward makes the camera look upward.
-        cameraPitchDegrees -= pitchInput * Time.deltaTime;
+        cameraPitchDegrees -= pitchDegrees;
         // Limit pitch so the camera cannot flip upside down.
         cameraPitchDegrees = Mathf.Clamp(cameraPitchDegrees, -MaximumPitchDegrees, MaximumPitchDegrees);
         cameraTransform.localRotation = Quaternion.Euler(cameraPitchDegrees, 0, 0);

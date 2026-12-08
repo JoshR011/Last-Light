@@ -32,6 +32,10 @@ public class PlayerHud : MonoBehaviour
     [SerializeField] private RectTransform flashlightChargeFill;
     [SerializeField] private TMP_Text flashlightChargePercent;
 
+    [Header("Gems")]
+    [SerializeField] private GameObject gemDisplay;
+    [SerializeField] private TMP_Text gemCounter;
+
     [Header("Firing Crosshair")]
     [SerializeField] private CanvasGroup crosshair;
     [SerializeField] private RectTransform crosshairTop;
@@ -47,7 +51,9 @@ public class PlayerHud : MonoBehaviour
 
     private Transform compassHeading;
     private FlashlightController flashlight;
+    private GameSession gameSession;
     private int displayedChargePercent = -1;
+    private int displayedGemCount = -1;
 
     internal void BindCompass(Transform heading)
     {
@@ -61,6 +67,14 @@ public class PlayerHud : MonoBehaviour
         displayedChargePercent = -1;
         if (flashlightMeter != null) flashlightMeter.SetActive(flashlight != null);
         UpdateFlashlightCharge();
+    }
+
+    internal void BindSession(GameSession session)
+    {
+        gameSession = session;
+        displayedGemCount = -1;
+        if (gemDisplay != null) gemDisplay.SetActive(gameSession != null);
+        UpdateGemCounter();
     }
 
     private void OnEnable()
@@ -83,7 +97,16 @@ public class PlayerHud : MonoBehaviour
     {
         UpdateCompass();
         UpdateFlashlightCharge();
+        UpdateGemCounter();
         UpdateCrosshair();
+    }
+
+    private void UpdateGemCounter()
+    {
+        if (gameSession == null || gemCounter == null || displayedGemCount == gameSession.GemCount) return;
+
+        displayedGemCount = gameSession.GemCount;
+        gemCounter.SetText("Gems {0}/{1}", displayedGemCount, GameSession.RequiredGems);
     }
 
     private void UpdateFlashlightCharge()

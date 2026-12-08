@@ -13,6 +13,8 @@ using UnityEngine.SceneManagement;
 
 public class DockHouseTravel : MonoBehaviour
 {
+    private const string BossScenePath = "Assets/Scenes/Boss_Fight.unity";
+
     [Header("Door Audio")]
     public AudioSource doorSound;
     public AudioClip doorOpenClip;
@@ -20,10 +22,17 @@ public class DockHouseTravel : MonoBehaviour
 
     public bool IsTransitioning { get; private set; }
     public bool IsInside { get; private set; }
+    internal bool IsInBossRoom => IsInside && interiorScene.path == BossScenePath;
+    internal Transform BossRespawnPoint => IsInBossRoom ? interiorSpawn : null;
+    internal string ExitBlockReason => IsInBossRoom && (gameSession == null || !gameSession.BossDefeated)
+        ? "Defeat the boss to leave"
+        : null;
 
     private Coroutine doorSoundSequence;
     private Scene exteriorScene;
     private Scene interiorScene;
+    private Transform interiorSpawn;
+    private GameSession gameSession;
     private Vector3 returnPosition;
     private Quaternion returnRotation;
     private readonly List<GameObject> suspendedRoots = new List<GameObject>();
@@ -36,9 +45,21 @@ public class DockHouseTravel : MonoBehaviour
     private bool dashWasEnabled;
     private bool inputWasEnabled;
 
+    private void Awake()
+    {
+        gameSession = FindFirstObjectByType<GameSession>();
+    }
+
+    internal string GetEntryBlockReason(string scenePath)
+    {
+        if (scenePath != BossScenePath || (gameSession != null && gameSession.HasBothGems)) return null;
+
+        return $"Requires both gems ({gameSession?.GemCount ?? 0}/{GameSession.RequiredGems})";
+    }
+
     public void TryEnter(string scenePath, string spawnName)
     {
-        if (IsTransitioning || IsInside)
+        if (IsTransitioning || IsInside || GetEntryBlockReason(scenePath) != null)
         {
             return;
         }
@@ -60,7 +81,7 @@ public class DockHouseTravel : MonoBehaviour
 
     public void TryExit()
     {
-        if (!IsTransitioning && IsInside && exteriorScene.IsValid() && exteriorScene.isLoaded)
+        if (!IsTransitioning && IsInside && ExitBlockReason == null && exteriorScene.IsValid() && exteriorScene.isLoaded)
         {
             StartCoroutine(Exit());
         }
@@ -96,8 +117,8 @@ public class DockHouseTravel : MonoBehaviour
             yield return load;
 
             interiorScene = SceneManager.GetSceneByPath(scenePath);
-            Transform spawn = PrepareInterior(spawnName);
-            if (spawn == null)
+            interiorSpawn = PrepareInterior(spawnName);
+            if (interiorSpawn == null)
             {
                 Debug.LogError("Interior is missing spawn: " + spawnName, this);
                 yield return SceneManager.UnloadSceneAsync(interiorScene);
@@ -107,7 +128,7 @@ public class DockHouseTravel : MonoBehaviour
             SceneManager.SetActiveScene(interiorScene);
             SceneManager.MoveGameObjectToScene(gameObject, interiorScene);
             PlayDoorSounds();
-            Teleport(spawn.position, spawn.rotation);
+            Teleport(interiorSpawn.position, interiorSpawn.rotation);
             IsInside = true;
         }
         finally
@@ -181,6 +202,7 @@ public class DockHouseTravel : MonoBehaviour
         SceneManager.MoveGameObjectToScene(gameObject, exteriorScene);
         ResumeExterior();
         IsInside = false;
+        interiorSpawn = null;
     }
 
     private AsyncOperation UnloadInterior()

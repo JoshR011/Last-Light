@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
  * Date Last Updated: 2026-11-20
- * Summary: Shows the nearest available door interaction and its hold progress.
+ * Summary: Shows a nearby pickup or door interaction and its hold progress.
  */
 
 using UnityEngine;
@@ -42,6 +42,15 @@ public class DoorInteractionPrompt : MonoBehaviour
             return;
         }
 
+        WorldPickup pickup = InventoryManager.NearbyPickup;
+        if (pickup != null && pickup.isActiveAndEnabled)
+        {
+            promptLabel.text = $"Press E to pick up {pickup.DisplayName}";
+            holdProgressFill.parent.style.display = DisplayStyle.None;
+            prompt.style.display = DisplayStyle.Flex;
+            return;
+        }
+
         // Read after the door has processed this frame's E input.
         HoldDoorInteraction door = HoldDoorInteraction.GetClosestAvailable(gameObject);
         if (door == null)
@@ -50,7 +59,9 @@ public class DoorInteractionPrompt : MonoBehaviour
             return;
         }
 
-        promptLabel.text = door.PromptText;
+        string blockReason = door.GetBlockReason(gameObject);
+        promptLabel.text = blockReason ?? door.PromptText;
+        holdProgressFill.parent.style.display = blockReason == null ? DisplayStyle.Flex : DisplayStyle.None;
         holdProgressFill.style.width = Length.Percent(door.HoldProgress * 100f);
         prompt.style.display = DisplayStyle.Flex;
     }

@@ -146,7 +146,7 @@ Graphics:
 ### Project Part 4: Finishing Touches
 
 * Add a dashing animation that emphasizes the burst of speed and gives clear feedback when dashing along with sfx.
-* Add switching weapon sound and reload sound.
+* Add switching weapon sound.
 * Decorate the map with crates and zombies.
 * Add ammo pickups to replenish reserve ammunition.
 * ~~Add a death screen for when the player dies.~~
@@ -390,8 +390,8 @@ At the Part 2 checkpoint, the inventory used weapons assigned in the Hierarchy a
 All Part 2 features can be tested in `Assets/Scenes/Map.unity`. Open the scene in Unity, enter Play mode, and click the Game view to give it input focus. Use WASD to move, the mouse to look, Space to jump, and the left mouse button to shoot.
 
 * **Keypad and warehouse door:** From the spawn area, the warehouse with the keypad is behind and to the right of the main warehouse. Click the keypad buttons to enter the access code `5567`, then press the keypad's Enter button to open the door.
-* **Guns and inventory:** In the current project, the player starts with only the pistol. Shoot crates and walk over the dropped weapons to collect the AR and Burst SMG, then press 1, 2, or 3 to switch between available slots and test their firing behavior. The Part 2 checkpoint originally provided all three weapons at startup; the current collection behavior is described in Part 3.
-* **Healing:** During Play mode, select the player in the Hierarchy and lower Current Health on its `Life` component in the Inspector to a value below 100, such as 50. Return to the Game view and walk over a pill-bottle health pickup. Check the Inspector again to confirm that health increased and the pickup was consumed.
+* **Guns and inventory:** In the current project, the player starts with only the pistol. Shoot crates and press E near dropped weapons to collect the AR and Burst SMG. Use the numbered hotbar keys to switch between weapons and test their firing behavior.
+* **Healing:** During Play mode, lower Current Health on the player's `Life` component to 50 in the Inspector. Break crates to find a healing potion, then press E near the drop. Open the inventory with Tab and click the potion in the hotbar, or drag it into the inventory grid and double-click it. Health should rise to 70.
 * **Crate puzzle:** Shoot the crate in front of the player to break it and test the puzzle. Breaking an incorrect crate creates a temporary hint pointing toward the correct crate. Breaking the correct crate prints `You found the right crate!` in Unity's Console.
 * **Dashing:** Press Left Shift to dash. Try it while moving and while jumping to test both ground and midair dashes.
 
@@ -565,15 +565,15 @@ Open `Assets/Scenes/Map.unity` in Unity with the house interior scenes closed, e
 * **Crate effects:** Shoot a crate until it breaks. Observe the explosion and rubble continuing after the crate disappears. An incorrect crate shows a temporary hint toward the winning crate; breaking the winning crate logs `You found the right crate!` in the Console.
 * **Added houses and dock-house interiors:** Explore the farmhouse and surrounding farm buildings, then approach one of the four waterfront dock-house entrances. Hold E for two seconds within two units of the entrance to enter its separate interior. Holding E for less than two seconds or moving out of range should cancel progress. Release E after entering, then hold it again for two seconds near the interior door to return to the previous outdoor position and rotation. Check that health, collected weapons, and changes such as broken crates remain preserved. Repeat with the other dock houses and confirm that continuing to hold E through a transition does not immediately send the player back.
 * **Keypad clues around the map:** Find the four paper notes and combine their code fragments, `5 0 0 0`, `0 5 0 0`, `0 0 6 0`, and `0 0 0 7`, to obtain `5567` for the warehouse keypad.
-* **Weapon drops and collection:** The player starts with only the pistol. Break crates and walk over dropped AR or Burst SMG pickups to collect them. Press 1, 2, or 3 to select available slots, which fill in collection order. Check that collecting a duplicate consumes the pickup without adding another slot or switching the equipped weapon.
+* **Weapon drops and collection:** The player starts with only the pistol. Break crates and press E near dropped AR or Burst SMG pickups to collect them. Use the numbered hotbar keys to equip the collected weapons.
 * **Flashlight:** Press F to toggle the light and look around to check that the beam follows the camera. Compare the same scenery with the flashlight on and off.
 * **Zombie attacks:** Let a zombie detect and approach the player, and inspect the player's `Life.currentHealth` to confirm each attack removes 10 health at one-second intervals. Move out of reach or behind an obstacle to stop attacks. Leaving and reentering range should not bypass the attack cooldown.
 * **Enemy hit effects:** Shoot a zombie and check that blood sprays from the impact point. Defeat it to see the death-chunk effect continue after the zombie disappears, then clear after about four seconds.
 * **Bullet and muzzle effects:** Fire the pistol and collected weapons to inspect their muzzle flashes and projectile trails. Move or aim while firing to check that the flash follows the barrel, and switch weapons to check that flashes do not remain stuck on screen.
 * **Larger keypad:** Approach the warehouse keypad, click its buttons to enter `5567`, and press the keypad's Enter button to open the door.
 * **Crouch and slide:** Press C to crouch and stand, checking the camera height and slower movement. While standing on the ground with no directional input, press Left Ctrl to crouch, then press it again to stand. Repeat while holding a direction after crouching and confirm Left Ctrl stands the player up without starting a slide. Try standing beneath a low obstacle with either control to check the headroom protection. While standing on the ground, hold a movement direction and press Left Ctrl to slide, then observe the slowdown and return to the selected stance. Check that another slide requires the one-second cooldown.
-* **Healing effect:** Take damage, or set the player's `Life.currentHealth` to 50 in the Inspector during Play mode. Editing health directly should not trigger a flash. Return to the Game view and walk over an enlarged healing bottle: health should rise to 70, the bottle should disappear, and a green vignette should fade over about 0.7 seconds. Repeat at 90 health to confirm healing stops at 100. At 100 health, the bottle should remain available without producing a flash.
-* **Taking damage:** Let a zombie hit the player and check that each health loss produces a red vignette fading over about 0.7 seconds. The saved damage and healing profiles both use intensity 0.8 and smoothness 0.22. To check that a fresh hit restarts an active fade, temporarily increase the player's `PlayerDamageFeedback.fadeDuration` above the zombie's one-second attack interval during Play mode. Collect a bottle while the red flash is visible to check that green replaces it; another hit should replace green with red. The shared effect should restart its fade each time and clear completely afterward. Stop Play mode to discard temporary component settings.
+* **Healing effect:** Set the player's `Life.currentHealth` to 50 in the Inspector during Play mode. Collect and use a crate's healing potion. Health should rise to 70 and a green vignette should fade over about 0.7 seconds. Repeat at 90 health to confirm healing stops at 100. At full health, using the potion leaves it in its slot.
+* **Taking damage:** Let a zombie hit the player and check that each health loss produces a red vignette fading over about 0.7 seconds. The saved damage and healing profiles both use intensity 0.8 and smoothness 0.22. To check that a fresh hit restarts an active fade, temporarily increase the player's `PlayerDamageFeedback.fadeDuration` above the zombie's one-second attack interval during Play mode. Use a healing potion while the red flash is visible to check that green replaces it. Another hit should replace green with red. The shared effect should restart its fade each time and clear completely afterward. Stop Play mode to discard temporary component settings.
 * **Saved feedback profiles:** In the Project window, open `Assets/Post Processing/Player Damage Profile.asset` and `Player Healing Profile.asset` to inspect their red and green Vignette overrides. Check that both player prefabs have their `Damage Profile` and `Heal Profile` references assigned. During Play mode, select the player's `Player Feedback Volume` child and observe its profile switching on damage and healing, its weight fading to zero, and the Volume component disabling after the flash. Check that the saved profiles' intensity remains 0.8 throughout the fade.
 
 
@@ -711,9 +711,19 @@ Select `SpawningManager` in the Hierarchy to tune **Spawn Radius**, **Spawn Inte
 
 **Flashlight Battery and Charge Meter**
 
-`FlashlightController.cs` stores charge as a value from 0 to 1 and starts at full charge. While the light is on, it subtracts each frame's elapsed game time divided by `fullChargeSeconds`, which defaults to 180 seconds. At zero, the light switches off and the F input can turn it on again once the player collects a battery. `PlayerHud.cs` rounds the remaining charge up to a whole percentage and uses that value for the bottom-right fill bar and text.
+`FlashlightController.cs` stores charge as a value from 0 to 1 and starts at full charge. While the light is on, it subtracts each frame's elapsed game time divided by `fullChargeSeconds`, which defaults to 180 seconds. At zero, the light switches off. Use a battery to recharge it, then press F to turn it back on. `PlayerHud.cs` rounds the remaining charge up to a whole percentage and uses that value for the bottom-right fill bar and text.
 
-`BatteryPickup.cs` checks for the player when its trigger collider is entered and calls `TryRecharge()` on the flashlight. A successful recharge sets the charge back to 1 and consumes the pickup. If the flashlight is already full, the pickup stays available. The [Battery Pickup prefab variant](Assets/Prefabs/Battery%20Pickup.prefab) uses the battery model and textures from [Survival Game Tools](https://assetstore.unity.com/packages/3d/props/tools/survival-game-tools-139872) by cookiepopworks.com.
+Using a battery calls `TryRecharge()` and restores the flashlight to 100%. The battery stays in its slot when the flashlight is full. The [Battery Pickup prefab variant](Assets/Prefabs/Battery%20Pickup.prefab) uses the battery model and textures from [Survival Game Tools](https://assetstore.unity.com/packages/3d/props/tools/survival-game-tools-139872) by cookiepopworks.com.
+
+**Crate Loot and Consumables**
+
+The outdoor map has 375 scattered breakable crates in addition to the six original crates. Placement uses a 20-metre grid and leaves room around entrances, the player spawn, and the parkour course. The dry lake bed has no placed crates or zombies, and the zombie spawner skips the lake bed.
+
+At the start of each run, the crate manager selects one winning crate from the map. Every incorrect crate points toward that same crate for four seconds. Breaking the winning crate completes the puzzle and later breaks stop producing hints.
+
+Each breakable crate drops a gun and either a battery or a healing potion. Walk close enough to see the pickup prompt and press E once for each item. Pickups enter the hotbar first and go to the inventory grid when the hotbar has no space. Walking over a drop leaves it on the ground.
+
+Press Tab to open the inventory. Double-click a consumable in the inventory grid or left-click its hotbar slot to use one item. During play, you can also select its numbered hotbar slot and left-click. A healing potion restores up to 20 health and stays in your inventory if your health is already full.
 
 <a href="Recordings/Flashlight%20Charging.mp4">Watch the flashlight charging demonstration (video)</a>
 
@@ -746,7 +756,7 @@ Open `Assets/Scenes/Map.unity` and enter Play Mode. Use Tab to inspect the inven
 * Turn in place and watch the compass rotate. Look straight ahead and then up to compare the horizon haze and scenery silhouettes.
 * While standing still, press Left Ctrl to crouch. Hold W and press Left Ctrl again to verify that the player returns to standing. While standing and holding W, press Left Ctrl to slide. Press it again during the slide and immediately after it ends to check that a new slide is only available after the one-second cooldown.
 * Crouch beneath a low obstacle and press Left Ctrl to request standing. Move into the open and verify that the player stands automatically without another press.
-* For the battery test, place the Battery Pickup variant in the scene before entering Play Mode. Turn the flashlight on to drain charge, turn it off to confirm the percentage holds, then walk into the battery to check that the meter returns to 100%.
+* For the battery test, break crates until a battery drops. Walk across it and check that it stays on the ground, then press E to store it. Drain some flashlight charge, select the battery's hotbar slot, and left-click to check that the meter returns to 100%.
 * Break a crate and listen for the BoxFall sound as the crate disappears.
 
 ### Project Part 4: Finishing Touches
@@ -757,31 +767,32 @@ When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays th
 
 Respawning restores full health and returns the player to a walkable spot on the outdoor map. The respawn search checks for room to stand and avoids nearby enemies and the location of the last death. If the search finds no suitable spot, the player returns to the original spawn. **Restart** reloads the map for a fresh run.
 
-<img src="IMAGE_URL" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
+<img src="https://i.ibb.co/DPNhbfVT/image.png" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
 
 **Main Menu and Pause Menu**
 
 `SessionScreen.cs` builds the menu screens on a shared Unity UI canvas. `Map.unity` opens on the **Last Light** title screen with **Play** and **Quit**. Choosing **Play** enables the player, starts the run, and locks the cursor for mouse look.
 
-Pressing Esc during play pauses gameplay and audio and releases the cursor. The pause menu offers **Resume**, **Restart**, and **Quit**. Pressing Esc again also resumes the run.
+Pressing P during play pauses gameplay and audio and releases the cursor. The pause menu offers **Resume**, **Restart**, and **Quit**. Pressing P again resumes the run. **Quit** closes the Windows and macOS builds. WebGL hides **Quit** on every screen.
 
-<img src="IMAGE_URL" alt="Last Light title screen with Play and Quit buttons" width="650" />
+<img src="https://i.ibb.co/LDYgnDKK/image.png" alt="Last Light title screen with Play and Quit buttons" width="650" />
+<img src="https://i.ibb.co/0j5csWf6/image.png" alt="Last Light title screen with Play and Quit buttons" width="650" />
 
 **Final Boss Encounter**
 
-Hold E at the warehouse entrance to enter `Boss_Fight.unity`. The entrance uses the same scene travel system as the other buildings, so the player brings their current health, weapons, and ammunition into the arena. The door inside provides a way back to the outdoor map.
+Press E near the blue and red gems to collect them. The HUD tracks progress from `0/2` to `2/2`. The warehouse entrance shows how many gems are required while it is locked. Once both gems are collected, hold E to enter `Boss_Fight.unity` with the player's current health, weapons, and ammunition.
 
-The boss has 300 health and follows the arena's baked NavMesh. `EnemyFSM.cs` triggers a battle cry when the boss spots the player, then switches to a chase and a telegraphed melee attack that deals 25 damage if it lands. When the boss runs out of health, it plays its death animation and leaves a body in the arena.
+The arena door stays locked during the fight. If the player dies with lives remaining, Respawn returns them to the arena entrance. The boss has 300 health and follows the arena's baked NavMesh. `EnemyFSM.cs` triggers a battle cry on sight, then switches to a chase and a telegraphed melee attack that deals 25 damage. Defeating the boss opens **You Win** with **Restart** and **Quit**. Restart begins a new run with both gems back in the map.
 
-<img src="IMAGE_URL" alt="Boss facing the player inside the warehouse arena" width="650" />
+<img src="https://i.ibb.co/fGzDkrCH/image.png" alt="Boss facing the player inside the warehouse arena" width="650" />
 
 **Reload Animation**
 
 Pressing R with room in the magazine and ammunition in reserve starts a reload. `WeaponAmmo.cs` tracks the reload's progress, and `PlayerBodyAnimation.cs` uses it to play and blend the upper-body reload animation. `FirstPersonArms.cs` and `FirstPersonWeapon.cs` keep the hands and weapon aligned in the first-person view as the pose changes.
 
-The pistol, AR, and Burst SMG each use a 4.2-second reload. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
+The pistol, AR, and Burst SMG each use a 4.2-second reload with sounds for removing, drawing, and inserting the magazine and charging the weapon. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
 
-<img src="IMAGE_URL" alt="First-person view of the animated hands and weapon during a reload" width="650" />
+Please load into the game to view the animation.
 
 **Parkour Puzzle**
 
@@ -789,7 +800,7 @@ The parkour course in `Map.unity` combines fixed landings, narrow balance beams,
 
 `MovingParkourPlatform.cs` moves each platform back and forth on a repeating cycle. `PlayerMovement.cs` uses the platform's horizontal velocity to carry the player while grounded. The jump input also has a brief buffer before landing and a short grace period after leaving an edge, which makes jumps across platform edges more forgiving.
 
-<img src="IMAGE_URL" alt="Parkour course showing its moving platforms and narrow balance beams" width="650" />
+<img src="https://i.ibb.co/TM2CpFXm/image.png" alt="Parkour course showing its moving platforms and narrow balance beams" width="650" />
 
 **Sound-Based Zombie Detection**
 
@@ -797,14 +808,14 @@ The parkour course in `Map.unity` combines fixed landings, narrow balance beams,
 
 A zombie that survives a bullet hit also investigates the shot's recorded origin. That location takes priority over other sounds until the zombie finishes investigating or sees the player.
 
-<img src="IMAGE_URL" alt="A zombie investigating the source of a sound outside its line of sight" width="650" />
+Try moving running around and you will soon find a lot of zombie chasing you because moving sound attract them a lot.
 
 **Instructions for Testing Part 4**
 
 Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the title screen.
 
-* Press Esc to check the pause menu, then select **Resume**. Let zombies deplete the player's health and check that **Respawn** restores full health. Use all three lives to check that the death screen offers **Restart** and **Quit**.
+* Press P to pause, then press P again or select **Resume**. Let zombies deplete the player's health and check that **Respawn** restores full health. Use all three lives to check that the death screen offers **Restart**. Verify that **Quit** is available in the desktop builds and hidden in WebGL.
 * Hold E near the warehouse entrance. Let the boss spot you to see its battle cry and chase, then defeat it to check the death animation.
-* Fire a few rounds and press R. Watch the hands and weapon during the reload, then check the magazine and reserve counts.
+* Fire a few rounds and press R. Listen for the magazine and charging sounds during the reload, then check the magazine and reserve counts.
 * Find **Parkour Course** in the map Hierarchy. Jump onto a moving platform, ride it, and time the next jump toward a landing or balance beam.
 * Stay outside a zombie's line of sight and compare its response to walking, crouch-walking, and firing nearby.

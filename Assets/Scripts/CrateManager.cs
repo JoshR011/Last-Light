@@ -40,25 +40,40 @@ public class CrateManager : MonoBehaviour
 
     private void CollectActiveCrates()
     {
-        // Inactive crates cannot be found by the player, and random selection needs no sorted order.
-        crates = new List<Crate>(FindObjectsByType<Crate>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+        crates = new List<Crate>();
+        foreach (Crate crate in FindObjectsByType<Crate>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (crate.isActiveAndEnabled && crate.gameObject.scene == gameObject.scene)
+            {
+                crates.Add(crate);
+            }
+        }
     }
 
     private void SelectWinningCrate()
     {
         // An Inspector assignment lets a scene use a predetermined winning crate.
-        if (winningCrate == null)
-        {
-            if (crates.Count == 0)
-            {
-                Debug.LogWarning("CrateManager found no active crates for the puzzle.", this);
-                return;
-            }
+        if (crates.Contains(winningCrate)) return;
 
-            // Select once at startup so every later hint points toward the same crate.
-            int winningCrateIndex = Random.Range(0, crates.Count);
-            winningCrate = crates[winningCrateIndex];
+        if (crates.Count == 0)
+        {
+            winningCrate = null;
+            Debug.LogWarning("CrateManager found no active crates for the puzzle.", this);
+            return;
         }
+
+        // Select once at startup so every later hint points toward the same crate.
+        winningCrate = crates[Random.Range(0, crates.Count)];
+    }
+
+    internal Crate GetHintTargetAfterBreak(Crate brokenCrate)
+    {
+        if (crates == null || !crates.Remove(brokenCrate) || IsSolved) return null;
+        if (brokenCrate != winningCrate) return winningCrate;
+
+        CompletePuzzle();
+        Debug.Log("You found the right crate!", this);
+        return null;
     }
 
     public void CompletePuzzle()

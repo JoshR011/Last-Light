@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
@@ -7,7 +8,7 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-20)]
 public class GameSession : MonoBehaviour
 {
-    private enum State { Menu, Playing, Paused, Dead, Transitioning }
+    private enum State { Menu, Playing, Paused, Dead, Won, Transitioning }
 
     [SerializeField, Min(1)] private int startingLives = 3;
     [SerializeField] private Life player;
@@ -16,7 +17,9 @@ public class GameSession : MonoBehaviour
     private const float SpawnClearance = 0.08f;
     private const float MinimumDistanceFromDeath = 5f;
     private const float MinimumDistanceFromEnemy = 4f;
+    internal const int RequiredGems = 2;
 
+    private readonly HashSet<GemColor> collectedGems = new HashSet<GemColor>();
     private State state;
     private int livesRemaining;
     private DockHouseTravel travel;
@@ -27,6 +30,10 @@ public class GameSession : MonoBehaviour
     private Quaternion startRotation;
     private SessionScreen screen;
     private AudioSource deathCue;
+
+    internal int GemCount => collectedGems.Count;
+    internal bool HasBothGems => GemCount == RequiredGems;
+    internal bool BossDefeated { get; private set; }
 
     private void Awake()
     {
@@ -41,7 +48,7 @@ public class GameSession : MonoBehaviour
         playerInput = player.GetComponent<PlayerInput>();
         startPosition = player.transform.position;
         startRotation = player.transform.rotation;
-        screen = new SessionScreen(transform, Continue, Restart, Quit);
+        screen = new SessionScreen(transform, Continue, Restart, Quit, Application.platform);
     }
 
     private void Start()
@@ -53,7 +60,7 @@ public class GameSession : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
         {
             if (state == State.Paused)
             {
@@ -100,6 +107,23 @@ public class GameSession : MonoBehaviour
         return true;
     }
 
+    internal bool TryCollectGem(Life collector, GemColor color) =>
+        state == State.Playing && collector == player && collectedGems.Add(color);
+
+    internal void HandleBossDefeat()
+    {
+        if (BossDefeated || travel == null || !travel.IsInBossRoom) return;
+
+        BossDefeated = true;
+        state = State.Won;
+        pauseRequested = false;
+        StopDeathCue();
+        player.gameObject.SetActive(false);
+        PauseGameplay();
+        AudioListener.pause = true;
+        screen.ShowVictory();
+    }
+
     private IEnumerator ShowDeath()
     {
         // Door travel must finish moving the player before their root can be disabled.
@@ -107,6 +131,7 @@ public class GameSession : MonoBehaviour
         {
             yield return null;
         }
+        if (BossDefeated) yield break;
 
         deathCue = player.GetComponent<PlayerHealthAudio>()?.PlayDeath(false);
         player.gameObject.SetActive(false);
@@ -144,7 +169,7 @@ public class GameSession : MonoBehaviour
 
     private void Restart()
     {
-        if (state != State.Paused && state != State.Dead)
+        if (state != State.Paused && state != State.Dead && state != State.Won)
         {
             return;
         }
@@ -165,9 +190,11 @@ public class GameSession : MonoBehaviour
     private IEnumerator Respawn()
     {
         yield return null;
+        if (BossDefeated) yield break;
         StopDeathCue();
 
-        AsyncOperation unloadInterior = travel != null ? travel.ReturnToMapForRespawn() : null;
+        Transform bossSpawn = travel != null ? travel.BossRespawnPoint : null;
+        AsyncOperation unloadInterior = travel != null && bossSpawn == null ? travel.ReturnToMapForRespawn() : null;
         if (unloadInterior != null)
         {
             yield return unloadInterior;
@@ -176,12 +203,13 @@ public class GameSession : MonoBehaviour
         player.GetComponent<PlayerCrouchSlide>()?.ResetForRespawn();
         player.GetComponent<PlayerMovement>()?.ResetForRespawn();
         player.GetComponent<PlayerDash>()?.ResetForRespawn();
-        Vector3 position = FindRespawnPosition();
-        player.transform.SetPositionAndRotation(position, startRotation);
+        Vector3 position = bossSpawn != null ? bossSpawn.position : FindRespawnPosition();
+        Quaternion rotation = bossSpawn != null ? bossSpawn.rotation : startRotation;
+        player.transform.SetPositionAndRotation(position, rotation);
         if (player.TryGetComponent(out Rigidbody body))
         {
             body.position = position;
-            body.rotation = startRotation;
+            body.rotation = rotation;
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
         }
@@ -246,6 +274,8 @@ public class GameSession : MonoBehaviour
 
     private void ResumeGameplay()
     {
+        if (BossDefeated) return;
+
         screen.Hide();
         player.gameObject.SetActive(true);
         Physics.SyncTransforms();
@@ -282,7 +312,7 @@ public class GameSession : MonoBehaviour
 
     private void Quit()
     {
-        if (state != State.Menu && state != State.Paused && state != State.Dead)
+        if (state != State.Menu && state != State.Paused && state != State.Dead && state != State.Won)
         {
             return;
         }

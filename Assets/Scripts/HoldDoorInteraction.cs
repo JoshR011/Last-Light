@@ -38,6 +38,14 @@ public class HoldDoorInteraction : MonoBehaviour
         ? (exitsInterior ? "Hold E to exit" : "Hold E to open")
         : promptText;
 
+    internal string GetBlockReason(GameObject visitor)
+    {
+        DockHouseTravel travel = visitor.GetComponent<DockHouseTravel>();
+        if (travel == null) return null;
+
+        return exitsInterior ? travel.ExitBlockReason : travel.GetEntryBlockReason(interiorScenePath);
+    }
+
     private void OnEnable()
     {
         activeDoors.Add(this);
@@ -109,10 +117,21 @@ public class HoldDoorInteraction : MonoBehaviour
         {
             player = GameObject.FindGameObjectWithTag("Player");
         }
+        if (InventoryManager.PickupPressUsed)
+        {
+            needsRelease = true;
+        }
         // Restart the hold if the player moves away or another door becomes the closer target.
         if (needsRelease || GetClosestAvailable(player) != this)
         {
             heldSeconds = 0f;
+            return;
+        }
+
+        if (GetBlockReason(player) != null)
+        {
+            heldSeconds = 0f;
+            needsRelease = true;
             return;
         }
 

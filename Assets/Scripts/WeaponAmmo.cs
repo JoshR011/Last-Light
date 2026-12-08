@@ -11,15 +11,28 @@ using UnityEngine.InputSystem;
 
 public class WeaponAmmo : MonoBehaviour
 {
+    [System.Serializable]
+    private struct ReloadCue
+    {
+        [Range(0f, 1f)] public float progress;
+        public AudioClip clip;
+    }
+
     [Header("Ammo")]
     public int magazineSize = 12;
     public int reserveAmmo = 36;
     public float reloadSeconds = 1f;
 
+    [Header("Reload Audio")]
+    [SerializeField] private AudioSource reloadAudioSource;
+    [SerializeField, Tooltip("List cues in the order they play during the reload.")]
+    private ReloadCue[] reloadCues = System.Array.Empty<ReloadCue>();
+
     private int roundsInMagazine;
     private bool isReloading;
     private float reloadStartTime;
     private float reloadDuration;
+    private Coroutine reloadRoutine;
 
     // Raised every time a round is fired, so UI like the crosshair can react.
     public static event System.Action Fired;
@@ -40,7 +53,12 @@ public class WeaponAmmo : MonoBehaviour
 
     private void OnDisable()
     {
-        // Switching weapons stops the reload coroutine, so reset the flag or the gun would stay locked.
+        if (reloadRoutine != null)
+        {
+            StopCoroutine(reloadRoutine);
+            reloadRoutine = null;
+            reloadAudioSource?.Stop();
+        }
         isReloading = false;
     }
 
@@ -74,7 +92,7 @@ public class WeaponAmmo : MonoBehaviour
             return false;
         }
 
-        StartCoroutine(ReloadMagazine());
+        reloadRoutine = StartCoroutine(ReloadMagazine());
         return true;
     }
 
@@ -88,7 +106,22 @@ public class WeaponAmmo : MonoBehaviour
         isReloading = true;
         reloadStartTime = Time.time;
         reloadDuration = Mathf.Max(0f, reloadSeconds);
-        yield return new WaitForSeconds(reloadDuration);
+
+        if (reloadAudioSource != null)
+        {
+            foreach (ReloadCue cue in reloadCues)
+            {
+                if (cue.clip == null) continue;
+
+                // Absolute cue times keep the sounds aligned with ReloadProgress despite frame delays.
+                float untilCue = reloadStartTime + Mathf.Clamp01(cue.progress) * reloadDuration - Time.time;
+                if (untilCue > 0f) yield return new WaitForSeconds(untilCue);
+                reloadAudioSource.PlayOneShot(cue.clip, 0.75f);
+            }
+        }
+
+        float timeRemaining = reloadStartTime + reloadDuration - Time.time;
+        yield return new WaitForSeconds(Mathf.Max(0f, timeRemaining));
 
         // Only move as many rounds as the magazine needs and the reserve has.
         int roundsLoaded = Mathf.Min(magazineSize - roundsInMagazine, reserveAmmo);
@@ -96,5 +129,6 @@ public class WeaponAmmo : MonoBehaviour
         reserveAmmo -= roundsLoaded;
 
         isReloading = false;
+        reloadRoutine = null;
     }
 }

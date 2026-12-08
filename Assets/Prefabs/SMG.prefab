@@ -450,6 +450,16 @@ MonoBehaviour:
   magazineSize: 24
   reserveAmmo: 120
   reloadSeconds: 4.2
+  reloadAudioSource: {fileID: 2248851411263734835}
+  reloadCues:
+  - progress: 0.17
+    clip: {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+  - progress: 0.36
+    clip: {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+  - progress: 0.59
+    clip: {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+  - progress: 0.76
+    clip: {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
 --- !u!114 &5438521053447150429
 MonoBehaviour:
   m_ObjectHideFlags: 0
