@@ -12,6 +12,9 @@ public class GameSession : MonoBehaviour
 
     [SerializeField, Min(1)] private int startingLives = 3;
     [SerializeField] private Life player;
+    [SerializeField] private OpeningNote openingNote;
+    [SerializeField] private GameObject[] openingZombieRoots;
+    [SerializeField, Min(0f)] private float openingGraceSeconds = 10f;
 
     private const int SpawnAttempts = 64;
     private const float SpawnClearance = 0.08f;
@@ -30,6 +33,7 @@ public class GameSession : MonoBehaviour
     private Quaternion startRotation;
     private SessionScreen screen;
     private AudioSource deathCue;
+    private readonly List<GameObject> suspendedZombies = new List<GameObject>();
 
     internal int GemCount => collectedGems.Count;
     internal bool HasBothGems => GemCount == RequiredGems;
@@ -54,6 +58,17 @@ public class GameSession : MonoBehaviour
     private void Start()
     {
         player.gameObject.SetActive(false);
+        if (openingNote != null)
+        {
+            foreach (GameObject root in openingZombieRoots)
+            {
+                if (root != null && root.activeSelf)
+                {
+                    suspendedZombies.Add(root);
+                    root.SetActive(false);
+                }
+            }
+        }
         screen.ShowMenu();
         PauseGameplay();
     }
@@ -153,7 +168,8 @@ public class GameSession : MonoBehaviour
     private void Continue()
     {
         bool canRespawn = state == State.Dead && livesRemaining > 0;
-        if (state == State.Menu)
+        bool newGame = state == State.Menu;
+        if (newGame)
         {
             livesRemaining = Mathf.Max(1, startingLives);
         }
@@ -164,7 +180,7 @@ public class GameSession : MonoBehaviour
 
         state = State.Transitioning;
         screen.DisableActions();
-        StartCoroutine(canRespawn ? Respawn() : BeginGameplay());
+        StartCoroutine(canRespawn ? Respawn() : BeginGameplay(newGame));
     }
 
     private void Restart()
@@ -180,11 +196,51 @@ public class GameSession : MonoBehaviour
         SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
     }
 
-    private IEnumerator BeginGameplay()
+    private IEnumerator BeginGameplay(bool newGame)
     {
         // Let the UI click finish before enabling the player's fire input.
         yield return null;
+        if (newGame && openingNote != null)
+        {
+            Physics.SyncTransforms();
+            openingNote.Prepare(player);
+            player.gameObject.SetActive(true);
+            Physics.SyncTransforms();
+            restorePlayerInput = playerInput != null && playerInput.inputIsActive;
+            if (restorePlayerInput)
+            {
+                playerInput.DeactivateInput();
+            }
+            screen.Hide();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            yield return openingNote.Read();
+            ResumeGameplay();
+            StartCoroutine(RestoreZombiesAfterOpening());
+            yield break;
+        }
         ResumeGameplay();
+    }
+
+    private IEnumerator RestoreZombiesAfterOpening()
+    {
+        yield return new WaitForSeconds(openingGraceSeconds);
+
+        // Outdoor roots must stay suspended during door travel or while the player is inside.
+        while (state != State.Playing || player.gameObject.scene != gameObject.scene ||
+               (travel != null && travel.IsTransitioning))
+        {
+            yield return null;
+        }
+
+        foreach (GameObject root in suspendedZombies)
+        {
+            if (root != null)
+            {
+                root.SetActive(true);
+            }
+        }
+        suspendedZombies.Clear();
     }
 
     private IEnumerator Respawn()

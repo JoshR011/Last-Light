@@ -111,6 +111,8 @@ public class SpawningManager : MonoBehaviour
 
     private bool IsExcludedGround(Vector3 position)
     {
+        if (LakeWater.ContainsFeet(position)) return true;
+
         if (excludedGroundMaterial == null ||
             !Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1f,
                 WorldPickup.SolidWorldLayers, QueryTriggerInteraction.Ignore) ||

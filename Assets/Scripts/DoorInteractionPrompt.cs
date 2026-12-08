@@ -53,16 +53,19 @@ public class DoorInteractionPrompt : MonoBehaviour
 
         // Read after the door has processed this frame's E input.
         HoldDoorInteraction door = HoldDoorInteraction.GetClosestAvailable(gameObject);
-        if (door == null)
+        WarehouseGenerator generator = door == null ? WarehouseGenerator.GetClosestAvailable(gameObject) : null;
+        if (door == null && generator == null)
         {
             prompt.style.display = DisplayStyle.None;
             return;
         }
 
-        string blockReason = door.GetBlockReason(gameObject);
-        promptLabel.text = blockReason ?? door.PromptText;
+        string blockReason = door != null ? door.GetBlockReason(gameObject) : null;
+        promptLabel.text = blockReason ?? (door != null ? door.PromptText : generator.PromptText);
         holdProgressFill.parent.style.display = blockReason == null ? DisplayStyle.Flex : DisplayStyle.None;
-        holdProgressFill.style.width = Length.Percent(door.HoldProgress * 100f);
+        float progress = door != null ? door.HoldProgress : generator.HoldProgress;
+        holdProgressFill.style.width = Length.Percent(progress * 100f);
         prompt.style.display = DisplayStyle.Flex;
     }
+
 }

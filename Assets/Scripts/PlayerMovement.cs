@@ -67,6 +67,8 @@ public class PlayerMovement : MonoBehaviour
     private MovingParkourPlatform groundPlatform;
     internal Vector3 PlatformHorizontalVelocity { get; private set; }
     private float stepTimer;
+    private bool wasWading;
+    private AudioSource waterStepSound;
     private bool waitingForJumpLanding;
     private bool jumpClearedGround;
 
@@ -129,7 +131,7 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    private void ApplyJump()
+    private void ApplyJump(bool wading)
     {
         if (jumpRequested)
         {
@@ -172,11 +174,19 @@ public class PlayerMovement : MonoBehaviour
         Vector3 velocity = playerRigidbody.velocity;
         float liftSpeed = groundPlatform != null ? groundPlatform.Velocity.y : 0f;
         playerRigidbody.velocity = new Vector3(velocity.x, liftSpeed, velocity.z);
-        playerRigidbody.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        float jumpImpulse = wading ? jumpForce * 0.65f : jumpForce;
+        playerRigidbody.AddForce(Vector3.up * jumpImpulse, ForceMode.Impulse);
 
         waitingForJumpLanding = true;
         jumpClearedGround = false;
-        PlayFootSound(grassJump, woodJump);
+        if (wading)
+        {
+            LakeWater.PlaySplash(gameObject, ref waterStepSound, spatial: false);
+        }
+        else
+        {
+            PlayFootSound(grassJump, woodJump);
+        }
     }
 
     private bool IsGrounded()
@@ -237,6 +247,11 @@ public class PlayerMovement : MonoBehaviour
         groundPlatform = null;
         PlatformHorizontalVelocity = Vector3.zero;
         stepTimer = 0f;
+        wasWading = false;
+        if (waterStepSound != null)
+        {
+            waterStepSound.Stop();
+        }
         waitingForJumpLanding = false;
         jumpClearedGround = false;
         jumpRequested = false;
@@ -255,8 +270,13 @@ public class PlayerMovement : MonoBehaviour
         movementForce = Vector2.zero;
         lookInput = Vector2.zero;
         pendingYawDegrees = 0f;
-        cameraPitchDegrees = 0f;
-        cameraTransform.localRotation = Quaternion.identity;
+        SetViewPitch(0f);
+    }
+
+    internal void SetViewPitch(float pitch)
+    {
+        cameraPitchDegrees = Mathf.Clamp(pitch, -MaximumPitchDegrees, MaximumPitchDegrees);
+        cameraTransform.localRotation = Quaternion.Euler(cameraPitchDegrees, 0f, 0f);
     }
 
     private void Update()
@@ -273,23 +293,32 @@ public class PlayerMovement : MonoBehaviour
 
         // Accumulate yaw so physics steps neither lose nor repeat rendered-frame turns.
         pendingYawDegrees += lookStep.x * rotationSpeed;
-        UpdateCameraPitch(lookStep.y * verticalLookSpeed);
+        // Subtract vertical input so moving the mouse upward makes the camera look upward.
+        SetViewPitch(cameraPitchDegrees - lookStep.y * verticalLookSpeed);
     }
 
     private void FixedUpdate()
     {
-        ApplyHorizontalDrag();
-        ApplyMovement();
+        bool wading = LakeWater.ContainsFeet(transform.position);
+        ApplyHorizontalDrag(wading);
+        ApplyMovement(wading);
         ApplyBodyRotation();
-        UpdateFootstepAudio();
-        ApplyJump();
+        UpdateFootstepAudio(wading, wading && !wasWading);
+        wasWading = wading;
+        ApplyJump(wading);
     }
 
-    private void UpdateFootstepAudio()
+    private void UpdateFootstepAudio(bool wading, bool enteredWater)
     {
-        if (footstepSound == null)
+        if (footstepSound == null && !wading)
         {
             return;
+        }
+
+        if (enteredWater)
+        {
+            LakeWater.PlaySplash(gameObject, ref waterStepSound, spatial: false, heavy: true);
+            stepTimer = 0.7f;
         }
 
         bool grounded = IsGrounded();
@@ -301,7 +330,14 @@ public class PlayerMovement : MonoBehaviour
             }
             else if (jumpClearedGround)
             {
-                PlayFootSound(grassLand, woodLand);
+                if (!wading)
+                {
+                    PlayFootSound(grassLand, woodLand);
+                }
+                else if (!enteredWater)
+                {
+                    LakeWater.PlaySplash(gameObject, ref waterStepSound, spatial: false, heavy: true);
+                }
                 waitingForJumpLanding = false;
                 jumpClearedGround = false;
                 stepTimer = 0.35f;
@@ -317,8 +353,8 @@ public class PlayerMovement : MonoBehaviour
         Vector3 velocity = playerRigidbody.velocity - PlatformHorizontalVelocity;
         float groundSpeed = new Vector2(velocity.x, velocity.z).magnitude;
         // Require both input and ground speed so pushing into a wall stays quiet.
-        if (!grounded || waitingForGroundSeparation ||
-            (crouchSlide != null && crouchSlide.IsCrouching) ||
+        bool crouching = crouchSlide != null && crouchSlide.IsCrouching;
+        if (!grounded || waitingForGroundSeparation || (!wading && crouching) ||
             movementForce.sqrMagnitude < 0.01f || groundSpeed < 0.5f)
         {
             stepTimer = 0f;
@@ -331,11 +367,14 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        if (PlayFootSound(grassWalk, woodWalk))
+        bool playedStep = wading
+            ? LakeWater.PlaySplash(gameObject, ref waterStepSound, spatial: false)
+            : PlayFootSound(grassWalk, woodWalk);
+        if (playedStep && !crouching)
         {
             WalkingFootstepPlayed?.Invoke(transform.position);
         }
-        stepTimer = 0.45f;
+        stepTimer = wading ? 0.7f : 0.45f;
     }
 
     private bool PlayFootSound(AudioClip grass, AudioClip wood)
@@ -352,7 +391,7 @@ public class PlayerMovement : MonoBehaviour
         return true;
     }
 
-    private void ApplyHorizontalDrag()
+    private void ApplyHorizontalDrag(bool wading)
     {
         bool grounded = IsGrounded();
         groundPlatform = grounded && !waitingForGroundSeparation ? FindGroundPlatform() : null;
@@ -365,6 +404,10 @@ public class PlayerMovement : MonoBehaviour
             horizontalVelocity -= PlatformHorizontalVelocity;
         }
         horizontalVelocity *= damping;
+        if (wading)
+        {
+            horizontalVelocity = Vector3.ClampMagnitude(horizontalVelocity, LakeWater.PlayerSpeedLimit);
+        }
 
         // Replace the missing floor friction with quick braking when movement is released.
         // Braking only on the ground preserves jump momentum and never slows the fall.
@@ -393,13 +436,14 @@ public class PlayerMovement : MonoBehaviour
         return null;
     }
 
-    private void ApplyMovement()
+    private void ApplyMovement(bool wading)
     {
         // Local axes make forward input follow the player's facing direction after turning.
+        float movementStep = Time.fixedDeltaTime * (wading ? 0.42f : 1f);
         playerRigidbody.AddRelativeForce(
-            movementForce.x * Time.fixedDeltaTime,
+            movementForce.x * movementStep,
             0,
-            movementForce.y * Time.fixedDeltaTime);
+            movementForce.y * movementStep);
     }
 
     private void ApplyBodyRotation()
@@ -410,12 +454,4 @@ public class PlayerMovement : MonoBehaviour
         pendingYawDegrees = 0f;
     }
 
-    private void UpdateCameraPitch(float pitchDegrees)
-    {
-        // Subtract vertical input so moving the mouse upward makes the camera look upward.
-        cameraPitchDegrees -= pitchDegrees;
-        // Limit pitch so the camera cannot flip upside down.
-        cameraPitchDegrees = Mathf.Clamp(cameraPitchDegrees, -MaximumPitchDegrees, MaximumPitchDegrees);
-        cameraTransform.localRotation = Quaternion.Euler(cameraPitchDegrees, 0, 0);
-    }
 }

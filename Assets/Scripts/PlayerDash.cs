@@ -67,7 +67,7 @@ public class PlayerDash : MonoBehaviour
 
         dashRequested = false;
 
-        if (IsCrouching || CooldownRemaining > 0f)
+        if (IsCrouching || CooldownRemaining > 0f || LakeWater.ContainsFeet(transform.position))
         {
             return;
         }
