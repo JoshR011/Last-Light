@@ -37,21 +37,19 @@ public class DoorInteractionPrompt : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (prompt == null || holdProgressFill == null || promptLabel == null)
-        {
-            return;
-        }
-
-        // Read after the door has processed this frame's E input.
+        
         HoldDoorInteraction door = HoldDoorInteraction.GetClosestAvailable(gameObject);
-        if (door == null)
+        WarehouseGenerator generator = door == null ? WarehouseGenerator.GetClosestAvailable(gameObject) : null;
+        if (door == null && generator == null)
         {
             prompt.style.display = DisplayStyle.None;
             return;
         }
 
-        promptLabel.text = door.PromptText;
-        holdProgressFill.style.width = Length.Percent(door.HoldProgress * 100f);
+        promptLabel.text = door != null ? door.PromptText : generator.PromptText;
+        float progress = door != null ? door.HoldProgress : generator.HoldProgress;
+        holdProgressFill.style.width = Length.Percent(progress * 100f);
         prompt.style.display = DisplayStyle.Flex;
     }
+
 }
