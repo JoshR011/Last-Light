@@ -16,10 +16,34 @@ public sealed class OpeningNote : MonoBehaviour
     private const float GroundClearance = 0.08f;
     private static readonly Color Ink = new Color32(42, 34, 27, 255);
     private static readonly Color Paper = new Color32(233, 218, 185, 255);
-    private const string MovementKeys = "WASD / Arrows\nMouse\nSpace\nLeft Shift\nC\nLeft Ctrl";
-    private const string MovementActions = "Move\nLook around\nJump\nDash\nCrouch\nSlide";
-    private const string ActionKeys = "Left click\nR\nF\nTab\n1–6\nHold E";
-    private const string ActionNames = "Shoot\nReload\nFlashlight\nInventory\nSelect hotbar slot\nUse doors";
+    private static readonly (string Key, string Action)[] MovementAndCombatControls =
+    {
+        ("WASD / Arrow keys", "Move"),
+        ("Mouse", "Look around"),
+        ("Space", "Jump"),
+        ("Left Shift", "Dash"),
+        ("C", "Toggle crouch"),
+        ("Left Ctrl", "Slide, crouch or stand"),
+        ("Left click", "Shoot / use selected consumable"),
+        ("R", "Reload"),
+        ("F", "Toggle flashlight"),
+        ("1–6", "Select hotbar slot"),
+        ("P", "Pause / resume")
+    };
+    private static readonly (string Key, string Action)[] InteractionAndInventoryControls =
+    {
+        ("E", "Read note / pick up loot"),
+        ("Hold E", "Use doors / start generator"),
+        ("Walk over fuse", "Collect generator fuse"),
+        ("Tab", "Open / close inventory"),
+        ("Left click", "Click menu or keypad buttons"),
+        ("Left click", "Use a hotbar consumable"),
+        ("Left or right click", "Equip a hotbar weapon"),
+        ("Double left-click", "Use an inventory consumable"),
+        ("Left-click and drag", "Move items between slots"),
+        ("WASD / Arrow keys", "Navigate menus"),
+        ("Enter", "Confirm menu selection")
+    };
 
     private Font font;
     private GameObject overlay;
@@ -149,8 +173,12 @@ public sealed class OpeningNote : MonoBehaviour
         worldPaper.SetActive(false);
         Destroy(worldPaper);
         page.gameObject.SetActive(true);
-        yield return Animate(0.16f, t => page.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, t));
-        while (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+        var opening = Animate(0.16f, t => page.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, t));
+        while (!CloseRequested() && opening.MoveNext())
+        {
+            yield return null;
+        }
+        while (!CloseRequested())
         {
             yield return null;
         }
@@ -170,6 +198,12 @@ public sealed class OpeningNote : MonoBehaviour
             equipped.gameObject.SetActive(true);
         }
         Destroy(overlay);
+    }
+
+    private static bool CloseRequested()
+    {
+        Keyboard keyboard = Keyboard.current;
+        return keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
     }
 
     private static IEnumerator Animate(float seconds, Action<float> frame)
@@ -206,7 +240,7 @@ public sealed class OpeningNote : MonoBehaviour
 
         Image sheet = CreateGraphic<Image>(overlay.transform, "Paper", Paper);
         page = sheet.rectTransform;
-        Position(page, Vector2.zero, new Vector2(672f, 572f));
+        Position(page, Vector2.zero, new Vector2(940f, 624f));
         Texture texture = paperMaterial.mainTexture;
         if (texture != null)
         {
@@ -219,36 +253,43 @@ public sealed class OpeningNote : MonoBehaviour
         letter.resizeTextForBestFit = true;
         letter.resizeTextMinSize = 15;
         letter.resizeTextMaxSize = 23;
-        Position(letter.rectTransform, new Vector2(0f, 150f), new Vector2(566f, 180f));
+        Position(letter.rectTransform, new Vector2(0f, 204f), new Vector2(840f, 132f));
         Image rule = CreateGraphic<Image>(page, "Divider", new Color32(125, 96, 65, 150));
-        Position(rule.rectTransform, new Vector2(0f, 44f), new Vector2(566f, 1f));
-        Text heading = CreateText(page, "Controls", "CONTROLS", 16, TextAnchor.MiddleLeft);
-        heading.fontStyle = FontStyle.Bold;
-        Position(heading.rectTransform, new Vector2(0f, 21f), new Vector2(566f, 36f));
+        Position(rule.rectTransform, new Vector2(0f, 126f), new Vector2(840f, 1f));
 
-        CreateControlColumn(MovementKeys, MovementActions, -283f, 150f);
-        CreateControlColumn(ActionKeys, ActionNames, 14f, 105f);
+        CreateControlColumn("MOVEMENT AND COMBAT", MovementAndCombatControls, -420f);
+        CreateControlColumn("INTERACTION AND INVENTORY", InteractionAndInventoryControls, 8f);
 
-        Text close = CreateText(page, "Close Prompt", "Esc  Close note", 17, TextAnchor.MiddleCenter);
+        Text close = CreateText(page, "Close Prompt", "Enter  Close note", 20, TextAnchor.MiddleCenter);
         close.fontStyle = FontStyle.Bold;
-        Position(close.rectTransform, new Vector2(0f, -224f), new Vector2(480f, 34f));
+        Position(close.rectTransform, new Vector2(0f, -260f), new Vector2(480f, 38f));
         page.gameObject.SetActive(false);
 
         fade = CreateGraphic<Image>(overlay.transform, "Wake-up Fade", Color.black);
         Stretch(fade.rectTransform);
     }
 
-    private void CreateControlColumn(string keys, string actions, float left, float keyWidth)
+    private void CreateControlColumn(string title, (string Key, string Action)[] controls, float left)
     {
-        Text keyLabels = CreateText(page, "Keys", keys, 17, TextAnchor.UpperLeft);
-        keyLabels.fontStyle = FontStyle.Bold;
-        keyLabels.lineSpacing = 1.42f;
-        Position(keyLabels.rectTransform, new Vector2(left + keyWidth / 2f, -102f),
-            new Vector2(keyWidth, 180f));
-        Text actionLabels = CreateText(page, "Actions", actions, 17, TextAnchor.UpperLeft);
-        actionLabels.lineSpacing = 1.42f;
-        Position(actionLabels.rectTransform, new Vector2(left + keyWidth + 78f, -102f),
-            new Vector2(156f, 180f));
+        const float KeyWidth = 156f;
+        const float ActionWidth = 256f;
+        const float RowHeight = 26f;
+        Text heading = CreateText(page, "Controls Heading", title, 17, TextAnchor.MiddleLeft);
+        heading.fontStyle = FontStyle.Bold;
+        Position(heading.rectTransform, new Vector2(left + (KeyWidth + ActionWidth) / 2f, 96f),
+            new Vector2(KeyWidth + ActionWidth, RowHeight));
+
+        float y = 62f;
+        foreach (var control in controls)
+        {
+            Text key = CreateText(page, "Control Key", control.Key, 17, TextAnchor.MiddleLeft);
+            key.fontStyle = FontStyle.Bold;
+            Position(key.rectTransform, new Vector2(left + KeyWidth / 2f, y), new Vector2(KeyWidth, RowHeight));
+            Text action = CreateText(page, "Control Action", control.Action, 17, TextAnchor.MiddleLeft);
+            Position(action.rectTransform, new Vector2(left + KeyWidth + ActionWidth / 2f, y),
+                new Vector2(ActionWidth, RowHeight));
+            y -= RowHeight;
+        }
     }
 
     private Text CreateText(Transform parent, string name, string text, int size, TextAnchor alignment)

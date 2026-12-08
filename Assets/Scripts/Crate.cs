@@ -57,13 +57,13 @@ public class Crate : MonoBehaviour
         if (breakSound != null) AudioSource.PlayClipAtPoint(breakSound, position);
         DropPickup(weaponDrops, position);
         DropPickup(consumableDrops, position + Vector3.right * 0.4f);
-        ResolvePuzzle();
+        ResolvePuzzle(position);
 
         // Remove the broken crate so it cannot obstruct the player or produce more hints.
         Destroy(gameObject);
     }
 
-    private void ResolvePuzzle()
+    private void ResolvePuzzle(Vector3 position)
     {
         CrateManager manager = CrateManager.instance;
         if (manager == null)
@@ -72,10 +72,14 @@ public class Crate : MonoBehaviour
         }
         else
         {
-            Crate target = manager.GetHintTargetAfterBreak(this);
+            Crate target = manager.ResolveCrateBreak(this, out GeneratorPartPickup fuseDrop);
             if (target != null)
             {
                 SpawnDirectionalHint(target);
+            }
+            else if (fuseDrop != null)
+            {
+                DropPickup(fuseDrop.gameObject, position + Vector3.left * 0.4f);
             }
         }
     }
@@ -93,6 +97,11 @@ public class Crate : MonoBehaviour
             return;
         }
 
+        DropPickup(pickup.gameObject, origin);
+    }
+
+    private void DropPickup(GameObject pickup, Vector3 origin)
+    {
         Vector3 position = origin;
         float nearestSurface = float.PositiveInfinity;
         foreach (RaycastHit hit in Physics.RaycastAll(origin, Vector3.down, 100f, WorldPickup.SolidWorldLayers, QueryTriggerInteraction.Ignore))
@@ -104,7 +113,7 @@ public class Crate : MonoBehaviour
             }
         }
 
-        WorldPickup drop = Instantiate(pickup, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        GameObject drop = Instantiate(pickup, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         Renderer model = drop.GetComponentInChildren<Renderer>();
         if (model != null && nearestSurface < float.PositiveInfinity)
         {

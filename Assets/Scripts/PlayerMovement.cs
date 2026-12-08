@@ -47,6 +47,9 @@ public class PlayerMovement : MonoBehaviour
 
     private const float MaximumPitchDegrees = 80f;
     private const float MinimumGroundNormalY = 0.5f;
+    internal const int MinMouseSensitivity = 25;
+    internal const int MaxMouseSensitivity = 200;
+    private const string MouseSensitivityPreference = "MouseSensitivityPercent";
     // Keep the existing sensitivity tuning at its 60 FPS reference while using degrees per pixel.
     private const float PointerSensitivityScale = 1f / 60f;
     private readonly HashSet<Collider> groundContacts = new HashSet<Collider>();
@@ -71,9 +74,13 @@ public class PlayerMovement : MonoBehaviour
     private AudioSource waterStepSound;
     private bool waitingForJumpLanding;
     private bool jumpClearedGround;
+    internal int MouseSensitivityPercent { get; private set; }
 
     private void Awake()
     {
+        MouseSensitivityPercent = Mathf.Clamp(PlayerPrefs.GetInt(MouseSensitivityPreference, 100),
+            MinMouseSensitivity, MaxMouseSensitivity);
+
         // Locking the pointer lets mouse-look continue when the mouse reaches the screen edge.
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
@@ -119,7 +126,18 @@ public class PlayerMovement : MonoBehaviour
 
         // Pointer deltas already contain all motion reported in the current input update.
         lookInput = value.Get<Vector2>();
-        lookInputIsDelta = playerInput?.actions?.FindAction("Player/Look")?.activeControl is DeltaControl;
+        InputControl lookControl = playerInput?.actions?.FindAction("Player/Look")?.activeControl;
+        lookInputIsDelta = lookControl is DeltaControl;
+        if (lookControl?.device is Mouse)
+        {
+            lookInput *= MouseSensitivityPercent / 100f;
+        }
+    }
+
+    internal void SetMouseSensitivity(int percent)
+    {
+        MouseSensitivityPercent = Mathf.Clamp(percent, MinMouseSensitivity, MaxMouseSensitivity);
+        PlayerPrefs.SetInt(MouseSensitivityPreference, MouseSensitivityPercent);
     }
 
     public void OnJump(InputValue value)

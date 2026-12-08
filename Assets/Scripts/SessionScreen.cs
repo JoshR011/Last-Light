@@ -19,10 +19,13 @@ internal sealed class SessionScreen
     private readonly Text primaryLabel;
     private readonly Button restart;
     private readonly Button quit;
+    private readonly GameObject sensitivityPanel;
+    private readonly Text sensitivityLabel;
+    private readonly Slider sensitivitySlider;
     private readonly Font font;
 
     internal SessionScreen(Transform owner, UnityAction continueAction, UnityAction restartAction, UnityAction quitAction,
-        RuntimePlatform platform)
+        RuntimePlatform platform, UnityAction<int> changeSensitivity)
     {
         if (Object.FindFirstObjectByType<EventSystem>() == null)
         {
@@ -52,7 +55,6 @@ internal sealed class SessionScreen
 
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         title = CreateText(panel.transform, "Title", "", 64);
-        Position(title.rectTransform, new Vector2(0f, 82f), new Vector2(480f, 90f));
         primary = CreateButton("Play", continueAction);
         primaryLabel = primary.GetComponentInChildren<Text>();
         restart = CreateButton("Restart", restartAction);
@@ -65,6 +67,19 @@ internal sealed class SessionScreen
         {
             quit.onClick.AddListener(quitAction);
         }
+
+        sensitivityPanel = new GameObject("Mouse Sensitivity", typeof(RectTransform));
+        sensitivityPanel.transform.SetParent(panel.transform, false);
+        Position((RectTransform)sensitivityPanel.transform, new Vector2(0f, 68f), new Vector2(280f, 72f));
+        sensitivityLabel = CreateText(sensitivityPanel.transform, "Label", "", 22);
+        Position(sensitivityLabel.rectTransform, new Vector2(0f, 18f), new Vector2(280f, 32f));
+        sensitivitySlider = CreateSensitivitySlider();
+        sensitivitySlider.onValueChanged.AddListener(value =>
+        {
+            int percent = Mathf.RoundToInt(value);
+            sensitivityLabel.text = $"Mouse Sensitivity  {percent}%";
+            changeSensitivity(percent);
+        });
         panel.SetActive(false);
     }
 
@@ -78,9 +93,9 @@ internal sealed class SessionScreen
         Show("You Died", DeathTitle, canRespawn ? "Respawn" : null, true);
     }
 
-    internal void ShowPause()
+    internal void ShowPause(int? sensitivityPercent)
     {
-        Show("Paused", Foreground, "Resume", true, true);
+        Show("Paused", Foreground, "Resume", true, true, sensitivityPercent);
     }
 
     internal void ShowVictory()
@@ -88,10 +103,22 @@ internal sealed class SessionScreen
         Show("You Win", Foreground, null, true);
     }
 
-    private void Show(string heading, Color color, string action, bool showRestart, bool showWorld = false)
+    private void Show(string heading, Color color, string action, bool showRestart, bool showWorld = false,
+        int? sensitivityPercent = null)
     {
         title.text = heading;
         title.color = color;
+        Position(title.rectTransform, new Vector2(0f, sensitivityPercent.HasValue ? 146f : 82f),
+            new Vector2(480f, 90f));
+
+        sensitivityPanel.SetActive(sensitivityPercent.HasValue);
+        if (sensitivityPercent.HasValue)
+        {
+            sensitivitySlider.interactable = true;
+            sensitivitySlider.SetValueWithoutNotify(sensitivityPercent.Value);
+            sensitivityLabel.text = $"Mouse Sensitivity  {sensitivityPercent.Value}%";
+        }
+
         primaryLabel.text = action;
         bool showPrimary = action != null;
         primary.gameObject.SetActive(showPrimary);
@@ -114,6 +141,7 @@ internal sealed class SessionScreen
         primary.interactable = false;
         restart.interactable = false;
         quit.interactable = false;
+        sensitivitySlider.interactable = false;
     }
 
     internal void Hide()
@@ -142,6 +170,37 @@ internal sealed class SessionScreen
         text.rectTransform.offsetMin = Vector2.zero;
         text.rectTransform.offsetMax = Vector2.zero;
         return button;
+    }
+
+    private Slider CreateSensitivitySlider()
+    {
+        var item = new GameObject("Sensitivity Slider", typeof(RectTransform), typeof(Image), typeof(Slider));
+        item.transform.SetParent(sensitivityPanel.transform, false);
+        Position((RectTransform)item.transform, new Vector2(0f, -18f), new Vector2(244f, 32f));
+        item.GetComponent<Image>().color = new Color32(43, 47, 52, 255);
+
+        var track = new GameObject("Track", typeof(RectTransform), typeof(Image));
+        track.transform.SetParent(item.transform, false);
+        Position((RectTransform)track.transform, Vector2.zero, new Vector2(224f, 4f));
+        Image trackImage = track.GetComponent<Image>();
+        trackImage.color = new Color32(123, 130, 138, 255);
+        trackImage.raycastTarget = false;
+
+        var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handle.transform.SetParent(track.transform, false);
+        var handleRect = (RectTransform)handle.transform;
+        Position(handleRect, Vector2.zero, new Vector2(18f, 24f));
+        Image handleImage = handle.GetComponent<Image>();
+        handleImage.color = Foreground;
+        handleImage.raycastTarget = false;
+
+        Slider slider = item.GetComponent<Slider>();
+        slider.handleRect = handleRect;
+        slider.targetGraphic = handleImage;
+        slider.minValue = PlayerMovement.MinMouseSensitivity;
+        slider.maxValue = PlayerMovement.MaxMouseSensitivity;
+        slider.wholeNumbers = true;
+        return slider;
     }
 
     private Text CreateText(Transform parent, string name, string value, int size)

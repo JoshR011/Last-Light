@@ -32,9 +32,10 @@ public class PlayerHud : MonoBehaviour
     [SerializeField] private RectTransform flashlightChargeFill;
     [SerializeField] private TMP_Text flashlightChargePercent;
 
-    [Header("Gems")]
+    [Header("Quest Items")]
     [SerializeField] private GameObject gemDisplay;
     [SerializeField] private TMP_Text gemCounter;
+    [SerializeField] private TMP_Text fuseCounter;
 
     [Header("Firing Crosshair")]
     [SerializeField] private CanvasGroup crosshair;
@@ -54,6 +55,7 @@ public class PlayerHud : MonoBehaviour
     private GameSession gameSession;
     private int displayedChargePercent = -1;
     private int displayedGemCount = -1;
+    private bool? displayedFuseCollected;
 
     internal void BindCompass(Transform heading)
     {
@@ -73,8 +75,9 @@ public class PlayerHud : MonoBehaviour
     {
         gameSession = session;
         displayedGemCount = -1;
+        displayedFuseCollected = null;
         if (gemDisplay != null) gemDisplay.SetActive(gameSession != null);
-        UpdateGemCounter();
+        UpdateQuestCounters();
     }
 
     private void OnEnable()
@@ -97,16 +100,26 @@ public class PlayerHud : MonoBehaviour
     {
         UpdateCompass();
         UpdateFlashlightCharge();
-        UpdateGemCounter();
+        UpdateQuestCounters();
         UpdateCrosshair();
     }
 
-    private void UpdateGemCounter()
+    private void UpdateQuestCounters()
     {
-        if (gameSession == null || gemCounter == null || displayedGemCount == gameSession.GemCount) return;
+        if (gameSession == null) return;
 
-        displayedGemCount = gameSession.GemCount;
-        gemCounter.SetText("Gems {0}/{1}", displayedGemCount, GameSession.RequiredGems);
+        if (gemCounter != null && displayedGemCount != gameSession.GemCount)
+        {
+            displayedGemCount = gameSession.GemCount;
+            gemCounter.SetText("Gems {0}/{1}", displayedGemCount, GameSession.RequiredGems);
+        }
+
+        bool fuseCollected = WarehouseGenerator.HasPart;
+        if (fuseCounter != null && displayedFuseCollected != fuseCollected)
+        {
+            displayedFuseCollected = fuseCollected;
+            fuseCounter.SetText("Fuse collected: {0}/1", fuseCollected ? 1 : 0);
+        }
     }
 
     private void UpdateFlashlightCharge()

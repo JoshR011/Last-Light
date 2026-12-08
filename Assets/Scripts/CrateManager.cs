@@ -19,6 +19,7 @@ public class CrateManager : MonoBehaviour
     [Header("Winning Crate")]
     [FormerlySerializedAs("realCrate")]
     public Crate winningCrate;
+    [SerializeField] private GeneratorPartPickup generatorFuse;
 
     public bool IsSolved { get; private set; }
 
@@ -66,11 +67,13 @@ public class CrateManager : MonoBehaviour
         winningCrate = crates[Random.Range(0, crates.Count)];
     }
 
-    internal Crate GetHintTargetAfterBreak(Crate brokenCrate)
+    internal Crate ResolveCrateBreak(Crate brokenCrate, out GeneratorPartPickup fuseDrop)
     {
+        fuseDrop = null;
         if (crates == null || !crates.Remove(brokenCrate) || IsSolved) return null;
         if (brokenCrate != winningCrate) return winningCrate;
 
+        fuseDrop = generatorFuse;
         CompletePuzzle();
         Debug.Log("You found the right crate!", this);
         return null;

@@ -1,7 +1,4 @@
-using System.Collections;
-using Unity.AI.Navigation;
 using UnityEngine;
-using UnityEngine.AI;
 using UnityEngine.Audio;
 
 [RequireComponent(typeof(BoxCollider))]
@@ -11,7 +8,6 @@ public sealed class LakeWater : MonoBehaviour
     internal const float ZombieSpeedMultiplier = 0.5f;
 
     [SerializeField] private Renderer surfaceRenderer;
-    [SerializeField] private NavMeshSurface navigationSurface;
     [SerializeField] private AudioMixerGroup splashOutput;
     [SerializeField] private AudioClip[] footsteps;
     [SerializeField] private AudioClip[] largerSplashes;
@@ -19,7 +15,6 @@ public sealed class LakeWater : MonoBehaviour
     private static LakeWater activeLake;
     private BoxCollider waterVolume;
     private Material surfaceMaterial;
-    private NavMeshData runtimeNavigation;
 
     private void Awake()
     {
@@ -28,48 +23,6 @@ public sealed class LakeWater : MonoBehaviour
         {
             surfaceMaterial = surfaceRenderer.material;
         }
-    }
-
-    private IEnumerator Start()
-    {
-        if (navigationSurface == null)
-        {
-            yield break;
-        }
-
-        // Wait for the outdoor scene and its menu to finish initializing before collecting geometry.
-        yield return null;
-
-        var rebuilt = new NavMeshData(navigationSurface.agentTypeID)
-        {
-            position = navigationSurface.transform.position,
-            rotation = navigationSurface.transform.rotation
-        };
-
-        // Keep the baked land routes available while Unity rebuilds navigation on the new lakebed.
-        AsyncOperation update = navigationSurface.UpdateNavMesh(rebuilt);
-        if (update == null)
-        {
-            Destroy(rebuilt);
-            yield break;
-        }
-
-        update.completed += _ =>
-        {
-            if (this == null || navigationSurface == null)
-            {
-                Destroy(rebuilt);
-                return;
-            }
-
-            navigationSurface.RemoveData();
-            navigationSurface.navMeshData = rebuilt;
-            runtimeNavigation = rebuilt;
-            if (navigationSurface.isActiveAndEnabled)
-            {
-                navigationSurface.AddData();
-            }
-        };
     }
 
     private void OnEnable()
@@ -87,14 +40,6 @@ public sealed class LakeWater : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (runtimeNavigation != null)
-        {
-            if (navigationSurface != null && navigationSurface.navMeshData == runtimeNavigation)
-            {
-                navigationSurface.RemoveData();
-            }
-            Destroy(runtimeNavigation);
-        }
         if (surfaceMaterial != null)
         {
             Destroy(surfaceMaterial);

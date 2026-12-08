@@ -27,6 +27,7 @@ public class GameSession : MonoBehaviour
     private int livesRemaining;
     private DockHouseTravel travel;
     private PlayerInput playerInput;
+    private PlayerMovement movement;
     private bool pauseRequested;
     private bool restorePlayerInput;
     private Vector3 startPosition;
@@ -50,9 +51,11 @@ public class GameSession : MonoBehaviour
 
         travel = player.GetComponent<DockHouseTravel>();
         playerInput = player.GetComponent<PlayerInput>();
+        movement = player.GetComponent<PlayerMovement>();
         startPosition = player.transform.position;
         startRotation = player.transform.rotation;
-        screen = new SessionScreen(transform, Continue, Restart, Quit, Application.platform);
+        screen = new SessionScreen(transform, Continue, Restart, Quit, Application.platform,
+            percent => movement?.SetMouseSensitivity(percent));
     }
 
     private void Start()
@@ -99,7 +102,7 @@ public class GameSession : MonoBehaviour
 
             PauseGameplay();
             AudioListener.pause = true;
-            screen.ShowPause();
+            screen.ShowPause(movement?.MouseSensitivityPercent);
         }
     }
 
@@ -178,8 +181,7 @@ public class GameSession : MonoBehaviour
             return;
         }
 
-        state = State.Transitioning;
-        screen.DisableActions();
+        BeginTransition();
         StartCoroutine(canRespawn ? Respawn() : BeginGameplay(newGame));
     }
 
@@ -190,10 +192,19 @@ public class GameSession : MonoBehaviour
             return;
         }
 
-        state = State.Transitioning;
-        screen.DisableActions();
+        BeginTransition();
         StopDeathCue();
         SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
+    }
+
+    private void BeginTransition()
+    {
+        if (state == State.Paused)
+        {
+            PlayerPrefs.Save();
+        }
+        state = State.Transitioning;
+        screen.DisableActions();
     }
 
     private IEnumerator BeginGameplay(bool newGame)
@@ -257,7 +268,7 @@ public class GameSession : MonoBehaviour
         }
 
         player.GetComponent<PlayerCrouchSlide>()?.ResetForRespawn();
-        player.GetComponent<PlayerMovement>()?.ResetForRespawn();
+        movement?.ResetForRespawn();
         player.GetComponent<PlayerDash>()?.ResetForRespawn();
         Vector3 position = bossSpawn != null ? bossSpawn.position : FindRespawnPosition();
         Quaternion rotation = bossSpawn != null ? bossSpawn.rotation : startRotation;
@@ -373,8 +384,7 @@ public class GameSession : MonoBehaviour
             return;
         }
 
-        state = State.Transitioning;
-        screen.DisableActions();
+        BeginTransition();
 
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

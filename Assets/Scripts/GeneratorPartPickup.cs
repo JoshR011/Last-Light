@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-07
  * Date Last Updated: 2026-12-07
- * Summary: A temporary pickup that gives the player the part the warehouse generator needs.
+ * Summary: Gives the player the fuse that powers the warehouse generator.
  */
 
 using UnityEngine;
@@ -27,7 +27,7 @@ public sealed class GeneratorPartPickup : MonoBehaviour
         collected = true;
         WarehouseGenerator.HasPart = true;
         if (pickupSound != null) AudioSource.PlayClipAtPoint(pickupSound, transform.position);
-        print("Picked up the generator part.");
+        print("Picked up the generator fuse.");
 
         gameObject.SetActive(false);
         Destroy(gameObject);

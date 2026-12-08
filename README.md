@@ -145,17 +145,16 @@ Graphics:
 
 ### Project Part 4: Finishing Touches
 
-* Add a dashing animation that emphasizes the burst of speed and gives clear feedback when dashing along with sfx.
-* Add switching weapon sound.
-* Decorate the map with crates and zombies.
-* Add ammo pickups to replenish reserve ammunition.
+* ~~Add a dashing animation that emphasizes the burst of speed and gives clear feedback when dashing along with sfx.~~
+* ~~Add weapon reload sound.~~
+* ~~Decorate the map with crates and zombies.~~
 * ~~Add a death screen for when the player dies.~~
-* Create a tutorial scene.
+* ~~Create a tutorial scene.~~
 * ~~Add a menu.~~
-* Add a generator that powers the warehouse lights.
+* ~~Add a generator that powers the warehouse lights.~~
 * ~~Add the final boss encounter.~~
 * ~~Add reload animation.~~
-* Change crate puzzle to complement generator.
+* ~~Change crate puzzle to complement generator.~~
 * ~~Add parkour puzzle.~~
 * ~~Add sound based detection for zombie.~~
 
@@ -717,10 +716,6 @@ Using a battery calls `TryRecharge()` and restores the flashlight to 100%. The b
 
 **Crate Loot and Consumables**
 
-The outdoor map has 375 scattered breakable crates in addition to the six original crates. Placement uses a 20-metre grid and leaves room around entrances, the player spawn, and the parkour course. The dry lake bed has no placed crates or zombies, and the zombie spawner skips the lake bed.
-
-At the start of each run, the crate manager selects one winning crate from the map. Every incorrect crate points toward that same crate for four seconds. Breaking the winning crate completes the puzzle and later breaks stop producing hints.
-
 Each breakable crate drops a gun and either a battery or a healing potion. Walk close enough to see the pickup prompt and press E once for each item. Pickups enter the hotbar first and go to the inventory grid when the hotbar has no space. Walking over a drop leaves it on the ground.
 
 Press Tab to open the inventory. Double-click a consumable in the inventory grid or left-click its hotbar slot to use one item. During play, you can also select its numbered hotbar slot and left-click. A healing potion restores up to 20 health and stays in your inventory if your health is already full.
@@ -761,6 +756,30 @@ Open `Assets/Scenes/Map.unity` and enter Play Mode. Use Tab to inspect the inven
 
 ### Project Part 4: Finishing Touches
 
+**Dash Animation and Sound**
+
+Press Left Shift to dash. When `PlayerDash.cs` applies the burst of movement, it raises the `Dashed` event. `PlayerDashFeedback.cs` briefly widens the camera's field of view and blends in the dash profile, which adds lens distortion, chromatic aberration, and a vignette. The camera eases back to its resting view as the effect fades.
+
+The same event plays the dash sound with a small pitch variation on each dash. The visual and audio cues play when the dash starts successfully, so pressing the key during cooldown produces neither cue.
+
+You should be able to see the screen zoom out when dashing.
+
+**Weapon Reload Sound**
+
+The pistol, AR, and Burst SMG play four cues during a reload for removing the old magazine, drawing a fresh one, inserting it, and charging the weapon. Each weapon prefab assigns the clips and the point in the reload when each should play through the **Reload Audio** fields on `WeaponAmmo.cs`.
+
+`WeaponAmmo.cs` calculates the time of each cue from the start and duration of the reload to keep it aligned with the animation. Switching away from the weapon cancels the reload and stops its audio.
+
+Try reloading in game and you will hear the reload sound.
+
+**Map Crate and Zombie Placement**
+
+The outdoor map has 375 scattered breakable crates in addition to the six original crates. Placement uses a 20-metre grid and leaves room around entrances, the player spawn, and the parkour course. Zombies placed in `Map.unity` populate the outdoor routes, and `SpawningManager.cs` adds more on walkable ground near the player during play.
+
+The dry lake bed has no placed crates or zombies. `SpawningManager.cs` checks the ground material under each candidate spawn point so it also skips the lake bed when placing new zombies.
+
+<img src="https://i.ibb.co/0yssbBDR/image.png" alt="Placeholder for an outdoor map overview showing crate and zombie placement around the clear dry lake bed" width="650" />
+
 **Death Screen and Respawning**
 
 When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays the death cue, and pauses gameplay on the **You Died** screen. The player starts with three lives. The screen offers **Respawn** while a life remains and shows **Restart** and **Quit** after every death.
@@ -768,6 +787,14 @@ When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays th
 Respawning restores full health and returns the player to a walkable spot on the outdoor map. The respawn search checks for room to stand and avoids nearby enemies and the location of the last death. If the search finds no suitable spot, the player returns to the original spawn. **Restart** reloads the map for a fresh run.
 
 <img src="https://i.ibb.co/DPNhbfVT/image.png" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
+
+**Opening Tutorial Paper**
+
+Choosing **Play** on a fresh run starts the tutorial in `Map.unity`. `OpeningNote.cs` chooses a clear outdoor starting spot and places a paper in front of the player. Press E when the prompt appears to lift the paper into view and read the story and controls for movement, combat, interaction, and inventory.
+
+`GameSession.cs` holds gameplay while the paper is open. Press Enter or Numpad Enter to close it, restore the HUD and equipped weapon, and begin exploring.
+
+<img src="https://i.ibb.co/mpTwMkJ/image.png" alt="Placeholder for the opened tutorial paper showing the controls and Enter prompt" width="650" />
 
 **Main Menu and Pause Menu**
 
@@ -777,6 +804,14 @@ Pressing P during play pauses gameplay and audio and releases the cursor. The pa
 
 <img src="https://i.ibb.co/LDYgnDKK/image.png" alt="Last Light title screen with Play and Quit buttons" width="650" />
 <img src="https://i.ibb.co/0j5csWf6/image.png" alt="Last Light title screen with Play and Quit buttons" width="650" />
+
+**Warehouse Generator**
+
+The generator outside the warehouse starts unpowered. `DoorInteractionPrompt.cs` tells the player when the fuse is missing and shows the hold progress once they have it. Hold E within range to start the generator. Releasing E or stepping away resets the progress.
+
+`WarehouseGenerator.cs` records the powered state, plays the startup sound, and begins a looping engine hum. `PowerLight.cs` uses that state to switch on the warehouse lights, including when the arena scene loads after the generator is already running.
+
+<img src="https://i.ibb.co/Ymq6B7w/image.png" alt="Placeholder for the generator interaction prompt and the powered warehouse lights" width="650" />
 
 **Final Boss Encounter**
 
@@ -790,9 +825,17 @@ The arena door stays locked during the fight. If the player dies with lives rema
 
 Pressing R with room in the magazine and ammunition in reserve starts a reload. `WeaponAmmo.cs` tracks the reload's progress, and `PlayerBodyAnimation.cs` uses it to play and blend the upper-body reload animation. `FirstPersonArms.cs` and `FirstPersonWeapon.cs` keep the hands and weapon aligned in the first-person view as the pose changes.
 
-The pistol, AR, and Burst SMG each use a 4.2-second reload with sounds for removing, drawing, and inserting the magazine and charging the weapon. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
+The pistol, AR, and Burst SMG each use a 4.2-second reload. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
 
 Please load into the game to view the animation.
+
+**Crate Puzzle and Generator Fuse**
+
+At the start of each run, `CrateManager.cs` selects one winning crate from the outdoor map. Before the puzzle is solved, breaking any other crate shows a directional hint toward that same crate for four seconds. Breaking the winning crate drops the generator fuse alongside its usual loot and stops future hints.
+
+Walk over the fuse to collect it. `GeneratorPartPickup.cs` records the pickup so `PlayerHud.cs` updates **Fuse collected** from `0/1` to `1/1` above the gem counter. The fuse lets the player start the warehouse generator.
+
+Go into the game and keep breaking crates and it will lead you to the correct one. You will see a fuse drop.
 
 **Parkour Puzzle**
 
@@ -812,7 +855,7 @@ Try moving running around and you will soon find a lot of zombie chasing you bec
 
 **Instructions for Testing Part 4**
 
-Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the title screen.
+Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the title screen. Press E to read the tutorial paper and Enter to close it.
 
 * Press P to pause, then press P again or select **Resume**. Let zombies deplete the player's health and check that **Respawn** restores full health. Use all three lives to check that the death screen offers **Restart**. Verify that **Quit** is available in the desktop builds and hidden in WebGL.
 * Hold E near the warehouse entrance. Let the boss spot you to see its battle cry and chase, then defeat it to check the death animation.
