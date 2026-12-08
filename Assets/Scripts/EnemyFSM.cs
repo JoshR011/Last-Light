@@ -56,6 +56,9 @@ public class EnemyFSM : MonoBehaviour
     public EnemyState currentState = EnemyState.Stop;
 
     private NavMeshAgent agent;
+    private float landSpeed;
+    private float nextSplashTime;
+    private AudioSource waterStepSound;
     private Life enemyLife;
     private Life pendingAttackTarget;
     private float attackImpactTime;
@@ -73,6 +76,10 @@ public class EnemyFSM : MonoBehaviour
     {
         // The AI child uses the navigation agent on its parent Enemy object.
         agent = GetComponentInParent<NavMeshAgent>();
+        if (agent != null)
+        {
+            landSpeed = agent.speed;
+        }
         enemyLife = GetComponentInParent<Life>();
         if (animator == null)
         {
@@ -111,6 +118,15 @@ public class EnemyFSM : MonoBehaviour
 
     private void OnDisable()
     {
+        if (agent != null)
+        {
+            agent.speed = landSpeed;
+        }
+        if (waterStepSound != null)
+        {
+            waterStepSound.Stop();
+        }
+        nextSplashTime = 0f;
         PlayerMovement.WalkingFootstepPlayed -= HearSound;
         WeaponAmmo.GunshotFired -= HearSound;
         if (enemyLife != null)
@@ -180,6 +196,9 @@ public class EnemyFSM : MonoBehaviour
             return;
         }
 
+        bool wading = LakeWater.ContainsFeet(agent.transform.position);
+        agent.speed = wading ? landSpeed * LakeWater.ZombieSpeedMultiplier : landSpeed;
+
         // Match navigation's stopping threshold to the state transition to avoid conflicting distances.
         agent.stoppingDistance = Mathf.Max(0.1f, stopDistance);
         Collider player = sightSensor.detectedTarget;
@@ -191,8 +210,20 @@ public class EnemyFSM : MonoBehaviour
             pendingAttackTarget = null;
         }
         ExecuteCurrentState(playerLife);
+        UpdateWaterSteps(wading);
         UpdateZombieVoice();
         animator?.SetFloat(MoveSpeedParameter, IsPursuingPlayer() ? agent.velocity.magnitude : 0f);
+    }
+
+    private void UpdateWaterSteps(bool wading)
+    {
+        if (!wading || agent.isStopped || agent.velocity.sqrMagnitude < 0.16f || Time.time < nextSplashTime)
+        {
+            return;
+        }
+
+        LakeWater.PlaySplash(agent.gameObject, ref waterStepSound, spatial: true);
+        nextSplashTime = Time.time + Random.Range(0.85f, 1.15f);
     }
 
     private void UpdateState(Life player)

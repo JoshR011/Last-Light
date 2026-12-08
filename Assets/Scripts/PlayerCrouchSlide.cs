@@ -167,7 +167,7 @@ public class PlayerCrouchSlide : MonoBehaviour
             return;
         }
 
-        if (Time.time < nextSlideTime)
+        if (Time.time < nextSlideTime || LakeWater.ContainsFeet(transform.position))
         {
             return;
         }
@@ -195,6 +195,13 @@ public class PlayerCrouchSlide : MonoBehaviour
 
     private void ApplySlide()
     {
+        if (LakeWater.ContainsFeet(transform.position))
+        {
+            isSliding = false;
+            nextSlideTime = Time.time + slideCooldownSeconds;
+            return;
+        }
+
         // Lose a little speed every physics step; physics friction and slopes also affect the measured speed.
         float currentSpeed = GetHorizontalVelocity().magnitude - slideDeceleration * Time.fixedDeltaTime;
 
