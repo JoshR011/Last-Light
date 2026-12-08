@@ -1,8 +1,8 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-03
- * Date Last Updated: 2026-11-20
- * Summary: Collects active crates and selects the winning crate for the scene.
+ * Date Last Updated: 2026-12-07
+ * Summary: Selects one winning crate, directs hints toward it, and awards the generator fuse.
  */
 
 using System.Collections.Generic;
@@ -19,6 +19,8 @@ public class CrateManager : MonoBehaviour
     [Header("Winning Crate")]
     [FormerlySerializedAs("realCrate")]
     public Crate winningCrate;
+
+    [Header("Puzzle Reward")]
     [SerializeField] private GeneratorPartPickup generatorFuse;
 
     public bool IsSolved { get; private set; }
@@ -34,7 +36,6 @@ public class CrateManager : MonoBehaviour
 
     private void Start()
     {
-        // Build the candidate list before choosing a winner so selection uses this scene's crates.
         CollectActiveCrates();
         SelectWinningCrate();
     }

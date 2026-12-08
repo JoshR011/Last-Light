@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-20
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-07
  * Summary: Spawns zombies on the NavMesh near the player and caps the number it maintains.
  */
 

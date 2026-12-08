@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-07
+ * Date Last Updated: 2026-12-07
+ * Summary: Animates the lake surface, detects wading, and plays splash audio.
+ */
+
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -7,7 +14,10 @@ public sealed class LakeWater : MonoBehaviour
     internal const float PlayerSpeedLimit = 3.1f;
     internal const float ZombieSpeedMultiplier = 0.5f;
 
+    [Header("Water Surface")]
     [SerializeField] private Renderer surfaceRenderer;
+
+    [Header("Splash Audio")]
     [SerializeField] private AudioMixerGroup splashOutput;
     [SerializeField] private AudioClip[] footsteps;
     [SerializeField] private AudioClip[] largerSplashes;
@@ -58,6 +68,7 @@ public sealed class LakeWater : MonoBehaviour
 
     internal static bool ContainsFeet(Vector3 feet)
     {
+        // Sample just above the ground so feet at the bottom of the trigger still count as wading.
         return activeLake != null &&
             activeLake.waterVolume.bounds.Contains(feet + Vector3.up * 0.06f);
     }

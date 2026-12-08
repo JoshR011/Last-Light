@@ -1,9 +1,17 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-06
+ * Date Last Updated: 2026-12-07
+ * Summary: Moves a parkour platform between two points and reports its velocity to riders.
+ */
+
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 [DefaultExecutionOrder(-50)]
 public sealed class MovingParkourPlatform : MonoBehaviour
 {
+    [Header("Travel Cycle")]
     [SerializeField] private Vector3 localTravel = new Vector3(3f, 0f, 0f);
     [SerializeField, Min(0.2f)] private float cycleSeconds = 5f;
 
@@ -28,6 +36,7 @@ public sealed class MovingParkourPlatform : MonoBehaviour
         float step = Time.fixedDeltaTime;
         float duration = Mathf.Max(0.2f, cycleSeconds);
         elapsed = Mathf.Repeat(elapsed + step, duration);
+        // A cosine cycle comes to rest at both ends, so the platform reverses smoothly.
         float progress = 0.5f - 0.5f * Mathf.Cos(elapsed / duration * 2f * Mathf.PI);
         Vector3 nextPosition = origin + travel * progress;
         Velocity = (nextPosition - body.position) / step;

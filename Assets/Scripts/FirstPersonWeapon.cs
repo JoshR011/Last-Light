@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-20
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-06
  * Summary: Blends held weapon poses and aligns projectiles with the first-person view.
  */
 

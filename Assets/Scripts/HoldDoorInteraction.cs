@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-06
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-07
  * Summary: Lets the player enter or exit a house by holding E near its door.
  */
 

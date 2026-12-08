@@ -1,8 +1,8 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-11-20
- * Summary: Tracks a weapon's magazine and reserve ammo and reloads when the reload input is pressed.
+ * Date Last Updated: 2026-12-07
+ * Summary: Tracks magazine and reserve ammo and synchronizes reload progress with audio cues.
  */
 
 using System.Collections;
@@ -14,7 +14,9 @@ public class WeaponAmmo : MonoBehaviour
     [System.Serializable]
     private struct ReloadCue
     {
-        [Range(0f, 1f)] public float progress;
+        [Range(0f, 1f)]
+        [Tooltip("Fraction of the reload elapsed when this cue plays. Zero is the start and one is the end.")]
+        public float progress;
         public AudioClip clip;
     }
 

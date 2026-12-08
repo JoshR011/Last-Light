@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-06
+ * Date Last Updated: 2026-12-07
+ * Summary: Manages the opening tutorial, pause, lives, respawns, gem collection, and victory.
+ */
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,8 +17,11 @@ public class GameSession : MonoBehaviour
 {
     private enum State { Menu, Playing, Paused, Dead, Won, Transitioning }
 
+    [Header("Player and Lives")]
     [SerializeField, Min(1)] private int startingLives = 3;
     [SerializeField] private Life player;
+
+    [Header("Opening Tutorial")]
     [SerializeField] private OpeningNote openingNote;
     [SerializeField] private GameObject[] openingZombieRoots;
     [SerializeField, Min(0f)] private float openingGraceSeconds = 10f;
@@ -54,7 +64,7 @@ public class GameSession : MonoBehaviour
         movement = player.GetComponent<PlayerMovement>();
         startPosition = player.transform.position;
         startRotation = player.transform.rotation;
-        screen = new SessionScreen(transform, Continue, Restart, Quit, Application.platform,
+        screen = new SessionScreen(transform, HandlePrimaryMenuAction, Restart, Quit, Application.platform,
             percent => movement?.SetMouseSensitivity(percent));
     }
 
@@ -82,7 +92,7 @@ public class GameSession : MonoBehaviour
         {
             if (state == State.Paused)
             {
-                Continue();
+                HandlePrimaryMenuAction();
             }
             else if (state == State.Playing)
             {
@@ -168,7 +178,7 @@ public class GameSession : MonoBehaviour
         }
     }
 
-    private void Continue()
+    private void HandlePrimaryMenuAction()
     {
         bool canRespawn = state == State.Dead && livesRemaining > 0;
         bool newGame = state == State.Menu;
@@ -214,7 +224,7 @@ public class GameSession : MonoBehaviour
         if (newGame && openingNote != null)
         {
             Physics.SyncTransforms();
-            openingNote.Prepare(player);
+            openingNote.PrepareTutorial(player);
             player.gameObject.SetActive(true);
             Physics.SyncTransforms();
             restorePlayerInput = playerInput != null && playerInput.inputIsActive;
@@ -225,7 +235,7 @@ public class GameSession : MonoBehaviour
             screen.Hide();
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            yield return openingNote.Read();
+            yield return openingNote.ShowTutorial();
             ResumeGameplay();
             StartCoroutine(RestoreZombiesAfterOpening());
             yield break;

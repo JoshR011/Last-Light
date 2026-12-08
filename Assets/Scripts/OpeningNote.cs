@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-07
+ * Date Last Updated: 2026-12-07
+ * Summary: Places the player at a safe starting spot and presents the story and controls on a note.
+ */
+
 using System;
 using System.Collections;
 using UnityEngine;
@@ -7,8 +14,11 @@ using Random = UnityEngine.Random;
 
 public sealed class OpeningNote : MonoBehaviour
 {
+    [Header("Starting Area")]
     [SerializeField] private Transform outdoorGround;
     [SerializeField] private Vector3[] startingSpots;
+
+    [Header("Tutorial Paper")]
     [SerializeField] private Material paperMaterial;
     [SerializeField, TextArea(4, 12)] private string noteText;
 
@@ -56,7 +66,7 @@ public sealed class OpeningNote : MonoBehaviour
     private PlayerMovement movement;
     private float paperPitch;
 
-    internal void Prepare(Life player)
+    internal void PrepareTutorial(Life player)
     {
         movement = player.GetComponent<PlayerMovement>();
         view = movement.cameraTransform;
@@ -66,13 +76,12 @@ public sealed class OpeningNote : MonoBehaviour
         Vector3 paperPosition = position + forward * PaperDistance + Vector3.up * 0.06f;
         Vector3 paperNormal = Vector3.up;
 
-        // Choose uniformly among the clearings whose ground and note location are both clear.
         var capsule = player.GetComponent<CapsuleCollider>();
         Vector3 scale = player.transform.lossyScale;
         float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
         float halfHeight = Mathf.Max(radius, capsule.height * Mathf.Abs(scale.y) * 0.5f);
         Vector3 center = facing * Vector3.Scale(capsule.center, scale);
-        int valid = 0;
+        int validClearingCount = 0;
         foreach (Vector3 spot in startingSpots)
         {
             if (!FindOutdoorGround(spot, out RaycastHit ground) ||
@@ -84,8 +93,14 @@ public sealed class OpeningNote : MonoBehaviour
 
             Vector3 bottom = ground.point + Vector3.up * (radius + GroundClearance);
             Vector3 top = bottom + Vector3.up * (2f * (halfHeight - radius));
-            if (Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore) || Random.Range(0, ++valid) != 0)
+            if (Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                continue;
+            }
+
+            // Replacing the current choice with probability 1/count gives each valid clearing an equal chance.
+            validClearingCount++;
+            if (Random.Range(0, validClearingCount) != 0)
             {
                 continue;
             }
@@ -95,7 +110,7 @@ public sealed class OpeningNote : MonoBehaviour
             paperPosition = noteGround.point + paperNormal * 0.035f;
         }
 
-        if (valid == 0)
+        if (validClearingCount == 0)
         {
             // A changed map can block a clearing. Fall back to its authored starting position.
             if (FindOutdoorGround(paperPosition, out RaycastHit noteGround))
@@ -133,7 +148,7 @@ public sealed class OpeningNote : MonoBehaviour
                hit.normal.y >= 0.93f && !LakeWater.ContainsFeet(hit.point);
     }
 
-    internal IEnumerator Read()
+    internal IEnumerator ShowTutorial()
     {
         PlayerHud hud = FindFirstObjectByType<PlayerHud>();
         Canvas hudCanvas = hud != null ? hud.GetComponent<Canvas>() : null;
@@ -149,7 +164,7 @@ public sealed class OpeningNote : MonoBehaviour
             equipped.gameObject.SetActive(false);
         }
 
-        yield return Animate(1.4f, t => fade.color = new Color(0, 0, 0, 1f - t));
+        yield return AnimateUnscaled(1.4f, progress => fade.color = new Color(0, 0, 0, 1f - progress));
         fade.gameObject.SetActive(false);
         prompt.gameObject.SetActive(true);
         while (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
@@ -158,36 +173,28 @@ public sealed class OpeningNote : MonoBehaviour
         }
 
         prompt.gameObject.SetActive(false);
-        Transform paper = worldPaper.transform;
-        Vector3 restingPosition = paper.position;
-        Quaternion restingRotation = paper.rotation;
-        Vector3 readPosition = view.position + view.forward * 0.65f;
-        Quaternion readRotation = Quaternion.LookRotation(view.forward, view.up);
-        yield return Animate(0.42f, t =>
-        {
-            paper.SetPositionAndRotation(Vector3.Lerp(restingPosition, readPosition, t),
-                Quaternion.Slerp(restingRotation, readRotation, t));
-            dim.color = new Color(0, 0, 0, 0.68f * t);
-        });
-
+        yield return LiftPaperIntoView();
         worldPaper.SetActive(false);
         Destroy(worldPaper);
         page.gameObject.SetActive(true);
-        var opening = Animate(0.16f, t => page.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, t));
-        while (!CloseRequested() && opening.MoveNext())
+
+        // Check Enter while the page scales in so a quick press is still honored.
+        IEnumerator expandPage = AnimateUnscaled(0.16f,
+            progress => page.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, progress));
+        while (!WasCloseKeyPressed() && expandPage.MoveNext())
         {
             yield return null;
         }
-        while (!CloseRequested())
+        while (!WasCloseKeyPressed())
         {
             yield return null;
         }
 
         page.gameObject.SetActive(false);
-        yield return Animate(0.24f, t =>
+        yield return AnimateUnscaled(0.24f, progress =>
         {
-            movement.SetViewPitch(Mathf.Lerp(paperPitch, 0f, t));
-            dim.color = new Color(0, 0, 0, 0.68f * (1f - t));
+            movement.SetViewPitch(Mathf.Lerp(paperPitch, 0f, progress));
+            dim.color = new Color(0, 0, 0, 0.68f * (1f - progress));
         });
         if (restoreHud)
         {
@@ -200,20 +207,36 @@ public sealed class OpeningNote : MonoBehaviour
         Destroy(overlay);
     }
 
-    private static bool CloseRequested()
+    private IEnumerator LiftPaperIntoView()
+    {
+        Transform paper = worldPaper.transform;
+        Vector3 restingPosition = paper.position;
+        Quaternion restingRotation = paper.rotation;
+        Vector3 readPosition = view.position + view.forward * 0.65f;
+        Quaternion readRotation = Quaternion.LookRotation(view.forward, view.up);
+        return AnimateUnscaled(0.42f, progress =>
+        {
+            paper.SetPositionAndRotation(Vector3.Lerp(restingPosition, readPosition, progress),
+                Quaternion.Slerp(restingRotation, readRotation, progress));
+            dim.color = new Color(0, 0, 0, 0.68f * progress);
+        });
+    }
+
+    private static bool WasCloseKeyPressed()
     {
         Keyboard keyboard = Keyboard.current;
         return keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
     }
 
-    private static IEnumerator Animate(float seconds, Action<float> frame)
+    private static IEnumerator AnimateUnscaled(float durationSeconds, Action<float> applyProgress)
     {
-        for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
+        // The tutorial runs while gameplay is paused, so its animations use unscaled time.
+        for (float elapsed = 0f; elapsed < durationSeconds; elapsed += Time.unscaledDeltaTime)
         {
-            frame(Mathf.SmoothStep(0f, 1f, elapsed / seconds));
+            applyProgress(Mathf.SmoothStep(0f, 1f, elapsed / durationSeconds));
             yield return null;
         }
-        frame(1f);
+        applyProgress(1f);
     }
 
     private void CreateOverlay()

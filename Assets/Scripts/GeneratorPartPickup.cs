@@ -11,6 +11,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public sealed class GeneratorPartPickup : MonoBehaviour
 {
+    [Header("Fuse Pickup Audio")]
     [SerializeField] private AudioClip pickupSound;
 
     private bool collected;
@@ -25,7 +26,7 @@ public sealed class GeneratorPartPickup : MonoBehaviour
         if (!player.CompareTag("Player")) return;
 
         collected = true;
-        WarehouseGenerator.HasPart = true;
+        WarehouseGenerator.HasFuse = true;
         if (pickupSound != null) AudioSource.PlayClipAtPoint(pickupSound, transform.position);
         print("Picked up the generator fuse.");
 

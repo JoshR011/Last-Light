@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-07
+ * Date Last Updated: 2026-12-07
+ * Summary: Finds reachable world pickups and removes them after collection succeeds.
+ */
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -28,16 +35,17 @@ public abstract class WorldPickup : MonoBehaviour
     internal static WorldPickup FindClosest(Vector3 playerPoint)
     {
         WorldPickup closest = null;
-        float closestDistance = PickupRadius * PickupRadius;
+        float closestDistanceSquared = PickupRadius * PickupRadius;
         foreach (WorldPickup pickup in activePickups)
         {
-            Vector3 point = pickup.pickupCollider.bounds.center;
-            float distance = (point - playerPoint).sqrMagnitude;
-            if (distance < closestDistance &&
-                !Physics.Linecast(playerPoint, point, SolidWorldLayers, QueryTriggerInteraction.Ignore))
+            Vector3 pickupCenter = pickup.pickupCollider.bounds.center;
+            float distanceSquared = (pickupCenter - playerPoint).sqrMagnitude;
+            // A nearby pickup still needs a clear path so it cannot be collected through walls.
+            if (distanceSquared < closestDistanceSquared &&
+                !Physics.Linecast(playerPoint, pickupCenter, SolidWorldLayers, QueryTriggerInteraction.Ignore))
             {
                 closest = pickup;
-                closestDistance = distance;
+                closestDistanceSquared = distanceSquared;
             }
         }
 

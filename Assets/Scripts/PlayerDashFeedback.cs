@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-07
  * Date Last Updated: 2026-12-07
- * Summary: Gives each dash a burst: a fov kick that eases back.
+ * Summary: Plays the dash sound and briefly widens the camera view with a post-processing effect.
  */
 
 using UnityEngine;
@@ -27,8 +27,8 @@ public class PlayerDashFeedback : MonoBehaviour
     private PlayerDash dash;
     private Camera playerCamera;
     private Volume dashVolume;
-    private float baseFov;
-    private float kickTime = -1f;
+    private float restingFieldOfView;
+    private float effectElapsedSeconds = -1f;
 
     private void Awake()
     {
@@ -36,27 +36,26 @@ public class PlayerDashFeedback : MonoBehaviour
         playerCamera = GetComponentInChildren<Camera>();
         if (playerCamera != null)
         {
-            baseFov = playerCamera.fieldOfView;
+            restingFieldOfView = playerCamera.fieldOfView;
             if (dashProfile != null) CreateDashVolume();
         }
     }
 
     private void OnEnable()
     {
-        
         dash.Dashed += OnDashed;
     }
 
     private void OnDisable()
     {
         dash.Dashed -= OnDashed;
-        kickTime = -1f;
-        ApplyKick(0f);
+        effectElapsedSeconds = -1f;
+        ApplyDashEffect(0f);
     }
 
     private void CreateDashVolume()
     {
-        // Same setup as the damage flash: a global volume on the player layer, faded by its weight.
+        // Put the effect on the player layer so it follows the player camera's volume mask.
         UniversalAdditionalCameraData cameraData = playerCamera.GetUniversalAdditionalCameraData();
         cameraData.renderPostProcessing = true;
         cameraData.volumeLayerMask |= 1 << gameObject.layer;
@@ -74,12 +73,11 @@ public class PlayerDashFeedback : MonoBehaviour
 
     private void OnDashed()
     {
-        // Restart the kick on every dash.
-        kickTime = 0f;
+        effectElapsedSeconds = 0f;
 
         if (dashSound != null)
         {
-            // A slightly different pitch each time keeps repeated dashes from sounding copy-pasted.
+            // Vary the pitch so successive dashes sound less repetitive.
             dashSound.pitch = 1f + Random.Range(-pitchVariation, pitchVariation);
             dashSound.Play();
         }
@@ -87,32 +85,31 @@ public class PlayerDashFeedback : MonoBehaviour
 
     private void Update()
     {
-        if (kickTime < 0f) return;
+        if (effectElapsedSeconds < 0f) return;
 
-        kickTime += Time.deltaTime;
+        effectElapsedSeconds += Time.deltaTime;
 
-        // Punch out fast, then ease back slowly; 0 = no effect, 1 = full effect.
+        // A fast onset emphasizes the dash impulse, then an eased return avoids a camera snap.
         float strength;
-        if (kickTime < kickInSeconds)
+        if (effectElapsedSeconds < kickInSeconds)
         {
-            strength = kickTime / kickInSeconds;
+            strength = effectElapsedSeconds / kickInSeconds;
         }
         else
         {
-            float settle = (kickTime - kickInSeconds) / kickOutSeconds;
-            strength = 1f - Mathf.SmoothStep(0f, 1f, settle);
-            if (settle >= 1f) kickTime = -1f;
+            float returnProgress = (effectElapsedSeconds - kickInSeconds) / kickOutSeconds;
+            strength = 1f - Mathf.SmoothStep(0f, 1f, returnProgress);
+            if (returnProgress >= 1f) effectElapsedSeconds = -1f;
         }
 
-        ApplyKick(strength);
+        ApplyDashEffect(strength);
     }
 
-    private void ApplyKick(float strength)
+    private void ApplyDashEffect(float strength)
     {
         if (playerCamera != null)
         {
-            // A wider view for a moment reads as a sudden burst of speed.
-            playerCamera.fieldOfView = baseFov + fovKick * strength;
+            playerCamera.fieldOfView = restingFieldOfView + fovKick * strength;
         }
 
         if (dashVolume != null)

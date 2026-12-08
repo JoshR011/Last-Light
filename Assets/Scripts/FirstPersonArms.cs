@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-20
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-06
  * Summary: Renders camera-specific arms and aligns their sleeves with the equipped weapon.
  */
 

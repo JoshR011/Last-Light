@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-06
  * Summary: Plays audio for damage, healing, low health, and player death.
  */
 

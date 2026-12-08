@@ -10,27 +10,27 @@ using UnityEngine;
 [RequireComponent(typeof(Light))]
 public class PowerLight : MonoBehaviour
 {
-    private Light powered;
+    private Light warehouseLight;
 
     private void Awake()
     {
-        powered = GetComponent<Light>();
+        warehouseLight = GetComponent<Light>();
     }
 
     private void OnEnable()
     {
         // The warehouse loads after the generator may already be running, so check the state straight away.
-        WarehouseGenerator.PowerChanged += Refresh;
-        Refresh();
+        WarehouseGenerator.PowerChanged += ApplyGeneratorPowerState;
+        ApplyGeneratorPowerState();
     }
 
     private void OnDisable()
     {
-        WarehouseGenerator.PowerChanged -= Refresh;
+        WarehouseGenerator.PowerChanged -= ApplyGeneratorPowerState;
     }
 
-    private void Refresh()
+    private void ApplyGeneratorPowerState()
     {
-        powered.enabled = WarehouseGenerator.IsPowered;
+        warehouseLight.enabled = WarehouseGenerator.IsPowered;
     }
 }

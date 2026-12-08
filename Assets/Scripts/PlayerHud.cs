@@ -1,8 +1,8 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-11-20
- * Summary: Updates the HUD compass, flashlight charge meter, and firing crosshair.
+ * Date Last Updated: 2026-12-07
+ * Summary: Updates the HUD compass, quest counters, flashlight charge meter, and firing crosshair.
  */
 
 using MyIndieGames.FantasticUI;
@@ -114,7 +114,7 @@ public class PlayerHud : MonoBehaviour
             gemCounter.SetText("Gems {0}/{1}", displayedGemCount, GameSession.RequiredGems);
         }
 
-        bool fuseCollected = WarehouseGenerator.HasPart;
+        bool fuseCollected = WarehouseGenerator.HasFuse;
         if (fuseCounter != null && displayedFuseCollected != fuseCollected)
         {
             displayedFuseCollected = fuseCollected;

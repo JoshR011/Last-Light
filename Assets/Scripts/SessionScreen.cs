@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-06
+ * Date Last Updated: 2026-12-07
+ * Summary: Builds and shows the title, pause, death, and victory menus.
+ */
+
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -59,6 +66,7 @@ internal sealed class SessionScreen
         primaryLabel = primary.GetComponentInChildren<Text>();
         restart = CreateButton("Restart", restartAction);
         quit = CreateButton("Quit");
+        // Browser builds cannot close their host tab through Application.Quit.
         if (platform == RuntimePlatform.WebGLPlayer)
         {
             quit.gameObject.SetActive(false);

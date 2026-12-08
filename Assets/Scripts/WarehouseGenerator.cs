@@ -2,8 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-07
  * Date Last Updated: 2026-12-07
- * Summary: An optional generator outside the warehouse. Once the player has picked up the generator
- *          part, holding E starts it, which powers the warehouse lights and plays engine sounds.
+ * Summary: Starts after the player collects the fuse and holds E, powering the warehouse lights.
  */
 
 using System;
@@ -25,8 +24,7 @@ public class WarehouseGenerator : MonoBehaviour
     [Tooltip("A looping hum while the generator runs.")]
     public AudioSource runningSound;
 
-    
-    internal static bool HasPart { get; set; }
+    internal static bool HasFuse { get; set; }
     internal static bool IsPowered { get; private set; }
 
     // Lets lights that are already loaded react the moment power comes on.
@@ -38,13 +36,13 @@ public class WarehouseGenerator : MonoBehaviour
     private float heldSeconds;
     private bool needsRelease;
 
-    internal float HoldProgress => HasPart ? Mathf.Clamp01(heldSeconds / holdSeconds) : 0f;
-    internal string PromptText => HasPart ? "Hold E to start generator" : "Generator needs a fuse";
+    internal float HoldProgress => HasFuse ? Mathf.Clamp01(heldSeconds / holdSeconds) : 0f;
+    internal string PromptText => HasFuse ? "Hold E to start generator" : "Generator needs a fuse";
 
     private void Awake()
     {
-        // The outdoor map only reloads on a new game or restart, so start each run unpowered and without the part.
-        HasPart = false;
+        // Reset here because the outdoor scene survives interior travel but reloads for a fresh run.
+        HasFuse = false;
         IsPowered = false;
     }
 
@@ -71,14 +69,14 @@ public class WarehouseGenerator : MonoBehaviour
 
         Life life = player.GetComponent<Life>();
         DockHouseTravel travel = player.GetComponent<DockHouseTravel>();
-        
+
         if ((life != null && life.currentHealth <= 0f) ||
             (travel != null && (travel.IsInside || travel.IsTransitioning)))
         {
             return null;
         }
 
-        
+
         Vector3 playerPoint = player.transform.position + Vector3.up * 1.2f;
         WarehouseGenerator closest = null;
         float closestDistance = float.PositiveInfinity;
@@ -115,8 +113,7 @@ public class WarehouseGenerator : MonoBehaviour
             needsRelease = true;
         }
 
-        // Without the part, the prompt explains what is missing and holding does nothing.
-        if (needsRelease || !HasPart || GetClosestAvailable(player) != this)
+        if (needsRelease || !HasFuse || GetClosestAvailable(player) != this)
         {
             heldSeconds = 0f;
             return;

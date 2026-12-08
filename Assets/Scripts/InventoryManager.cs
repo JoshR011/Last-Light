@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-19
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-07
  * Summary: Handles pickups, consumable use, and weapon selection in the inventory and hotbar.
  */
 
@@ -413,6 +413,12 @@ public class InventoryManager : MonoBehaviour
             events.transform.SetParent(hud.transform, false);
         }
 
+        BindHudToPlayer();
+        ConfigureInventorySlotActions();
+    }
+
+    private void BindHudToPlayer()
+    {
         playerLife = GetComponentInParent<Life>();
         playerDash = GetComponentInParent<PlayerDash>();
         player = playerInput != null ? playerInput.transform : transform.root;
@@ -426,7 +432,10 @@ public class InventoryManager : MonoBehaviour
         {
             hud.healthBar.SetValues(playerLife.currentHealth, Life.PlayerMaxHealth, true);
         }
+    }
 
+    private void ConfigureInventorySlotActions()
+    {
         var hotbarSlots = hud.hotbar.Slots;
         for (int index = 0; index < hotbarSlots.Count; index++)
         {
