@@ -764,6 +764,8 @@ The same event plays the dash sound with a small pitch variation on each dash. T
 
 You should be able to see the screen zoom out when dashing.
 
+Asset credit: [Simple Whoosh](https://pixabay.com/sound-effects/film-special-effects-simple-whoosh-382724/) by DRAGON-STUDIO on Pixabay, used for the dash sound.
+
 **Weapon Reload Sound**
 
 The pistol, AR, and Burst SMG play four cues during a reload for removing the old magazine, drawing a fresh one, inserting it, and charging the weapon. Each weapon prefab assigns the clips and the point in the reload when each should play through the **Reload Audio** fields on `WeaponAmmo.cs`.
@@ -771,6 +773,8 @@ The pistol, AR, and Burst SMG play four cues during a reload for removing the ol
 `WeaponAmmo.cs` calculates the time of each cue from the start and duration of the reload to keep it aligned with the animation. Switching away from the weapon cancels the reload and stops its audio.
 
 Try reloading in game and you will hear the reload sound.
+
+Asset credit: [Free Weapon Sound Effects](https://assetstore.unity.com/packages/audio/sound-fx/weapons/free-weapon-sound-effects-388474) by SoundLab_1, used for the pistol and rifle reload clips. The Burst SMG reuses the rifle clips.
 
 **Map Crate and Zombie Placement**
 
@@ -780,6 +784,11 @@ The dry lake bed has no placed crates or zombies. `SpawningManager.cs` checks th
 
 <img src="https://i.ibb.co/0yssbBDR/image.png" alt="Placeholder for an outdoor map overview showing crate and zombie placement around the clear dry lake bed" width="650" />
 
+Asset credits for map placement
+
+* [Low Poly Wooden Crate](https://assetstore.unity.com/packages/3d/props/industrial/low-poly-wooden-crate-308305) by Aegis, used for the breakable crates scattered around the map.
+* [3D Characters Zombie City Streets Lowpoly Pack - Lite](https://assetstore.unity.com/packages/3d/characters/humanoids/3d-characters-zombie-city-streets-lowpoly-pack-lite-277409) by CatBorg Studio, used for both placed and spawned zombie models.
+
 **Death Screen and Respawning**
 
 When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays the death cue, and pauses gameplay on the **You Died** screen. The player starts with three lives. The screen offers **Respawn** while a life remains and shows **Restart** and **Quit** after every death.
@@ -788,6 +797,8 @@ Respawning restores full health and returns the player to a walkable spot on the
 
 <img src="https://i.ibb.co/DPNhbfVT/image.png" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
 
+Asset credit: [Health & Damage System Sound Effects Pack](https://assetstore.unity.com/packages/audio/sound-fx/health-damage-system-sound-effects-pack-332120) by HoveAudio, used for the player death cue.
+
 **Opening Tutorial Paper**
 
 Choosing **Play** on a fresh run starts the tutorial in `Map.unity`. `OpeningNote.cs` chooses a clear outdoor starting spot and places a paper in front of the player. Press E when the prompt appears to lift the paper into view and read the story and controls for movement, combat, interaction, and inventory.
@@ -795,6 +806,8 @@ Choosing **Play** on a fresh run starts the tutorial in `Map.unity`. `OpeningNot
 `GameSession.cs` holds gameplay while the paper is open. Press Enter or Numpad Enter to close it, restore the HUD and equipped weapon, and begin exploring.
 
 <img src="https://i.ibb.co/mpTwMkJ/image.png" alt="Placeholder for the opened tutorial paper showing the controls and Enter prompt" width="650" />
+
+The tutorial note reuses the [paper texture from the keypad clues](Assets/Texture/c4d1b03e-b587-469c-b31c-fc1638e5ce95_scaled.jpg).
 
 **Main Menu and Pause Menu**
 
@@ -813,6 +826,12 @@ The generator outside the warehouse starts unpowered. `DoorInteractionPrompt.cs`
 
 <img src="https://i.ibb.co/Ymq6B7w/image.png" alt="Placeholder for the generator interaction prompt and the powered warehouse lights" width="650" />
 
+Asset credits for the generator
+
+* [Sci-Fi Styled Modular Pack](https://assetstore.unity.com/packages/3d/environments/sci-fi/sci-fi-styled-modular-pack-82913) by karboosx, used for the generator model.
+* [Car start engine, start diesel engine, car start](https://pixabay.com/sound-effects/city-car-start-engine-start-diesel-engine-car-start-490819/) by 54789481 on Pixabay, trimmed for the startup cue.
+* [Running Generator](https://pixabay.com/sound-effects/technology-running-generator-163754/) by l3hrja on Pixabay, used for the looping engine sound.
+
 **Final Boss Encounter**
 
 Press E near the blue and red gems to collect them. The HUD tracks progress from `0/2` to `2/2`. The warehouse entrance shows how many gems are required while it is locked. Once both gems are collected, hold E to enter `Boss_Fight.unity` with the player's current health, weapons, and ammunition.
@@ -820,6 +839,14 @@ Press E near the blue and red gems to collect them. The HUD tracks progress from
 The arena door stays locked during the fight. If the player dies with lives remaining, Respawn returns them to the arena entrance. The boss has 300 health and follows the arena's baked NavMesh. `EnemyFSM.cs` triggers a battle cry on sight, then switches to a chase and a telegraphed melee attack that deals 25 damage. Defeating the boss opens **You Win** with **Restart** and **Quit**. Restart begins a new run with both gems back in the map.
 
 <img src="https://i.ibb.co/fGzDkrCH/image.png" alt="Boss facing the player inside the warehouse arena" width="650" />
+
+Asset credits for the boss encounter
+
+* [Retro PSX Horror Puzzle Item Pack (Icon+LowPoly)](https://assetstore.unity.com/packages/3d/props/retro-psx-horror-puzzle-item-pack-icon-lowpoly-250188) by RetroGig, used for the blue and red quest gems.
+* [Adobe Mixamo](https://www.mixamo.com/), used for the Skeletonzombie T Avelange boss model and its run, battle cry, melee attack, and death animations.
+* [Zombie Monster Animations FREE](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/zombie-monster-animations-free-259680) by Kevin Iglesias, used for the boss idle animation.
+* [Low-poly Industrial Pack](https://assetstore.unity.com/packages/3d/props/low-poly-industrial-pack-397642) by Donthrukat, used for the warehouse arena scenery and its texture atlas.
+* [Blood Gush](https://assetstore.unity.com/packages/vfx/particles/blood-gush-73426) by RRFreelance, used for the boss hit effect.
 
 **Reload Animation**
 
@@ -829,6 +856,8 @@ The pistol, AR, and Burst SMG each use a 4.2-second reload. The HUD displays `Re
 
 Please load into the game to view the animation.
 
+Asset credit: [Adobe Mixamo](https://www.mixamo.com/), used for the reload animation retargeted to the player's rig.
+
 **Crate Puzzle and Generator Fuse**
 
 At the start of each run, `CrateManager.cs` selects one winning crate from the outdoor map. Before the puzzle is solved, breaking any other crate shows a directional hint toward that same crate for four seconds. Breaking the winning crate drops the generator fuse alongside its usual loot and stops future hints.
@@ -836,6 +865,13 @@ At the start of each run, `CrateManager.cs` selects one winning crate from the o
 Walk over the fuse to collect it. `GeneratorPartPickup.cs` records the pickup so `PlayerHud.cs` updates **Fuse collected** from `0/1` to `1/1` above the gem counter. The fuse lets the player start the warehouse generator.
 
 Go into the game and keep breaking crates and it will lead you to the correct one. You will see a fuse drop.
+
+Asset credits for the crate puzzle
+
+* [Sci-Fi Styled Modular Pack](https://assetstore.unity.com/packages/3d/environments/sci-fi/sci-fi-styled-modular-pack-82913) by karboosx, used for the capacitor model adapted into the fuse pickup.
+* [Metal Clink](https://pixabay.com/sound-effects/film-special-effects-metal-clink-415813/) by photos_ on Pixabay, trimmed for the fuse pickup sound.
+* [Crash Crate](https://assetstore.unity.com/packages/3d/props/industrial/crash-crate-161268) by Arion Digital, used for the `BoxFall` crate-breaking sound.
+* [Simple FX - Cartoon Particles](https://assetstore.unity.com/packages/vfx/particles/simple-fx-cartoon-particles-67834) by Synty Studios, used for the crate break particles and rubble.
 
 **Parkour Puzzle**
 
@@ -845,6 +881,11 @@ The parkour course in `Map.unity` combines fixed landings, narrow balance beams,
 
 <img src="https://i.ibb.co/TM2CpFXm/image.png" alt="Parkour course showing its moving platforms and narrow balance beams" width="650" />
 
+Asset credits for the parkour course
+
+* [Wooden House - Free - Low Poly](https://assetstore.unity.com/packages/3d/environments/wooden-house-free-low-poly-270889) by Acronym, used for the worn floorboard texture on the decks and beams.
+* [War FX](https://assetstore.unity.com/packages/vfx/particles/war-fx-5669) by Jean Moreno, used for the wood texture on the painted platform edges.
+
 **Sound-Based Zombie Detection**
 
 `EnemyFSM.cs` listens for footsteps from `PlayerMovement.cs` while the player walks upright, and for gunshots from `WeaponAmmo.cs`. A zombie that hears either sound within twice its sight range uses its NavMeshAgent to investigate where the sound came from. If it sees the player along the way, it switches to a chase. Crouch-walking stays quiet, so the player can move near zombies without alerting them with footsteps.
@@ -852,6 +893,11 @@ The parkour course in `Map.unity` combines fixed landings, narrow balance beams,
 A zombie that survives a bullet hit also investigates the shot's recorded origin. That location takes priority over other sounds until the zombie finishes investigating or sees the player.
 
 Try moving running around and you will soon find a lot of zombie chasing you because moving sound attract them a lot.
+
+Asset credits for the sounds tied to detection
+
+* [Footsteps - Essentials](https://assetstore.unity.com/packages/audio/sound-fx/foley/footsteps-essentials-189879) by Nox_Sound, used for the player's walking sounds.
+* [Free Weapon Sound Effects](https://assetstore.unity.com/packages/audio/sound-fx/weapons/free-weapon-sound-effects-388474) by SoundLab_1, used for the gunshot sounds.
 
 **Instructions for Testing Part 4**
 
