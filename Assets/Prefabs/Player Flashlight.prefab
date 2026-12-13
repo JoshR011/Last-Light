@@ -120,6 +120,7 @@ MonoBehaviour:
   startsOn: 1
   beamAimDistance: 12
   beamFogDensityMultiplier: 0.2
+  unlitFogMultiplier: 1.75
   fogGlowStrength: 0.1
   beamStartRadius: 0.015
 --- !u!1 &1000000100

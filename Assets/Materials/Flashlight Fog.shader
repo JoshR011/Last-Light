@@ -32,6 +32,7 @@ Shader "LastLight/Flashlight Fog"
             float4 _FlashlightPosition;
             float3 _FlashlightDirection;
             float4 _FlashlightCone;
+            float _UnlitFogMultiplier;
             TEXTURE2D_X_FLOAT(_FlashlightSilhouetteDepth);
             TEXTURE2D_X(_FlashlightSkyBackground);
             TEXTURE2D(_SkyPanorama);
@@ -206,8 +207,7 @@ Shader "LastLight/Flashlight Fog"
                 // Soften the cone's boundary and fade its clearing effect before the spotlight's maximum range.
                 float cone = BeamCoverage(fromLight);
                 float rangeFade = BeamRangeFade(lightDistance);
-                // A switched-off flashlight leaves the normal fog density everywhere in the view.
-                float densityScale = lerp(1.0, _FlashlightCone.w, cone * rangeFade * _FlashlightPosition.w);
+                float densityScale = lerp(_UnlitFogMultiplier, _FlashlightCone.w, cone * rangeFade * _FlashlightPosition.w);
                 float fogDistance = distanceFromCamera * densityScale;
                 float visibility;
                 // Preserve the scene's selected fog mode while extending visibility inside the lit cone.

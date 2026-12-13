@@ -223,6 +223,7 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
             // Use the actual spotlight origin and direction so the clearer cone follows the visible beam.
             Light beam = flashlight.beamLight;
             bool lit = flashlight.IsOn && beam != null && beam.isActiveAndEnabled;
+            material.SetFloat("_UnlitFogMultiplier", Mathf.Max(1f, flashlight.unlitFogMultiplier));
             // A little light scattered by the mist makes the beam visible without changing the gray fog color.
             Color glowColor = beam != null ? beam.color : Color.white;
             if (QualitySettings.activeColorSpace == ColorSpace.Linear) glowColor = glowColor.linear;

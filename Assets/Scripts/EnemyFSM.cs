@@ -46,6 +46,7 @@ public class EnemyFSM : MonoBehaviour
     [SerializeField, Min(0f)] private float attackWindup = 0.3f;
 
     [Header("Zombie Audio")]
+    [SerializeField] private AudioSource battleCrySource;
     public AudioSource voiceSource;
     public AudioSource attackSource;
     public AudioClip[] idleClips;
@@ -137,14 +138,9 @@ public class EnemyFSM : MonoBehaviour
         pendingAttackTarget = null;
         sawPlayerLastFrame = false;
         battleCryEndTime = 0f;
-        if (voiceSource != null)
-        {
-            voiceSource.Stop();
-        }
-        if (attackSource != null)
-        {
-            attackSource.Stop();
-        }
+        StopVocal(voiceSource);
+        StopVocal(attackSource);
+        StopVocal(battleCrySource);
         previousVoiceState = EnemyState.Stop;
     }
 
@@ -264,6 +260,12 @@ public class EnemyFSM : MonoBehaviour
             currentState = EnemyState.BattleCry;
             battleCryEndTime = Time.time + battleCryDuration;
             animator.SetTrigger(BattleCryTrigger);
+            if (battleCrySource != null && battleCrySource.isActiveAndEnabled && battleCrySource.clip != null)
+            {
+                StopVocal(voiceSource);
+                StopVocal(attackSource);
+                battleCrySource.Play();
+            }
             return;
         }
 
@@ -307,13 +309,14 @@ public class EnemyFSM : MonoBehaviour
 
     private void UpdateZombieVoice()
     {
-        if (voiceSource == null)
-        {
-            return;
-        }
         if (enemyLife != null && enemyLife.currentHealth <= 0f)
         {
-            voiceSource.Stop();
+            StopVocal(voiceSource);
+            StopVocal(battleCrySource);
+            return;
+        }
+        if (voiceSource == null)
+        {
             return;
         }
 
@@ -324,7 +327,8 @@ public class EnemyFSM : MonoBehaviour
             nextVoiceTime = Time.time + (chasing ? Random.Range(0.45f, 1.5f) : Random.Range(10f, 20f));
         }
 
-        if (currentState == EnemyState.Attack || Time.time < nextVoiceTime || voiceSource.isPlaying ||
+        if (currentState == EnemyState.Attack || currentState == EnemyState.BattleCry ||
+            Time.time < nextVoiceTime || voiceSource.isPlaying ||
             (attackSource != null && attackSource.isPlaying))
         {
             return;
@@ -338,6 +342,15 @@ public class EnemyFSM : MonoBehaviour
         }
         float silence = chasing ? Random.Range(2.5f, 5f) : Random.Range(10f, 20f);
         nextVoiceTime = Time.time + duration + silence;
+    }
+
+    private static void StopVocal(AudioSource source)
+    {
+        // Unity's null check also catches unassigned Inspector references and destroyed sources.
+        if (source != null)
+        {
+            source.Stop();
+        }
     }
 
     private static float PlayRandomVocal(AudioSource source, AudioClip[] clips, float volume)
@@ -414,10 +427,7 @@ public class EnemyFSM : MonoBehaviour
         if (attackSource != null && player.currentHealth < healthBeforeHit &&
             Time.time >= nextAttackSoundTime && !attackSource.isPlaying)
         {
-            if (voiceSource != null)
-            {
-                voiceSource.Stop();
-            }
+            StopVocal(voiceSource);
             float duration = PlayRandomVocal(attackSource, attackClips, Random.Range(0.24f, 0.34f));
             nextAttackSoundTime = Time.time + duration + Random.Range(1.1f, 2.4f);
         }

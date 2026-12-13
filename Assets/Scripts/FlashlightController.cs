@@ -7,6 +7,7 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 public class FlashlightController : MonoBehaviour
 {
@@ -30,6 +31,9 @@ public class FlashlightController : MonoBehaviour
     [Header("Fog Visibility")]
     [Range(0.1f, 1f)]
     public float beamFogDensityMultiplier = 0.35f;
+    [FormerlySerializedAs("flashlightOffFogMultiplier")]
+    [Min(1f), Tooltip("How much faster scenery outside the lit beam fades into fog.")]
+    public float unlitFogMultiplier = 1.75f;
 
     [Header("Fog Lighting")]
     [Range(0f, 0.2f)]

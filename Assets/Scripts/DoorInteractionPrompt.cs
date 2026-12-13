@@ -11,20 +11,15 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(UIDocument))]
 public class DoorInteractionPrompt : MonoBehaviour
 {
+    private UIDocument document;
+    private VisualElement documentRoot;
     private VisualElement prompt;
     private VisualElement holdProgressFill;
     private Label promptLabel;
 
-    private void OnEnable()
+    private void Awake()
     {
-        VisualElement root = GetComponent<UIDocument>().rootVisualElement;
-        prompt = root?.Q<VisualElement>("door-prompt");
-        holdProgressFill = root?.Q<VisualElement>("door-fill");
-        promptLabel = root?.Q<Label>("door-label");
-        if (root != null)
-        {
-            root.pickingMode = PickingMode.Ignore;
-        }
+        document = GetComponent<UIDocument>();
     }
 
     private void OnDisable()
@@ -37,6 +32,20 @@ public class DoorInteractionPrompt : MonoBehaviour
 
     private void LateUpdate()
     {
+        // A UIDocument can rebuild its visual tree while this component is still enabled.
+        VisualElement root = document.rootVisualElement;
+        if (root != documentRoot)
+        {
+            documentRoot = root;
+            prompt = root?.Q<VisualElement>("door-prompt");
+            holdProgressFill = root?.Q<VisualElement>("door-fill");
+            promptLabel = root?.Q<Label>("door-label");
+            if (root != null)
+            {
+                root.pickingMode = PickingMode.Ignore;
+            }
+        }
+
         if (prompt == null || holdProgressFill == null || promptLabel == null)
         {
             return;

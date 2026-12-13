@@ -58,6 +58,8 @@ public class InventoryManager : MonoBehaviour
     private bool hotbarChanged;
     private bool inventoryOpen;
     private bool restorePlayerInput;
+    private float timeScaleBeforeInventory;
+    private bool audioPausedBeforeInventory;
 
     public static bool IsInventoryOpen => instance != null && instance.inventoryOpen;
     public static WeaponAmmo EquippedAmmo => instance != null ? instance.equippedAmmo : null;
@@ -305,15 +307,23 @@ public class InventoryManager : MonoBehaviour
 
     private bool CanUseItems()
     {
-        return hud != null && Time.timeScale > 0f && Application.isFocused &&
+        bool canInteract = inventoryOpen ? gameSession == null || gameSession.IsPlaying : Time.timeScale > 0f;
+        return hud != null && canInteract && Application.isFocused &&
             (playerLife == null || playerLife.currentHealth > 0f) && (travel == null || !travel.IsTransitioning);
     }
 
     private void OnInventoryVisibilityChanged(FantasticWindow window, bool open)
     {
+        if (inventoryOpen == open) return;
+
         inventoryOpen = open;
         if (open)
         {
+            timeScaleBeforeInventory = Time.timeScale;
+            audioPausedBeforeInventory = AudioListener.pause;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+
             // Only restore input on close if the inventory was responsible for disabling it.
             restorePlayerInput = playerInput != null && playerInput.inputIsActive;
             if (restorePlayerInput)
@@ -333,6 +343,13 @@ public class InventoryManager : MonoBehaviour
                 playerInput.ActivateInput();
             }
             restorePlayerInput = false;
+
+            // A session transition such as death takes ownership of the pause.
+            if (gameSession == null || gameSession.IsPlaying)
+            {
+                Time.timeScale = timeScaleBeforeInventory;
+                AudioListener.pause = audioPausedBeforeInventory;
+            }
         }
 
         hud.backdrop.gameObject.SetActive(open);

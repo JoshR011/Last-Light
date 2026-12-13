@@ -48,6 +48,7 @@ public class GameSession : MonoBehaviour
 
     internal int GemCount => collectedGems.Count;
     internal bool HasBothGems => GemCount == RequiredGems;
+    internal bool IsPlaying => state == State.Playing;
     internal bool BossDefeated { get; private set; }
 
     private void Awake()
@@ -362,10 +363,11 @@ public class GameSession : MonoBehaviour
         }
         restorePlayerInput = false;
         state = State.Playing;
-        Time.timeScale = 1f;
-        AudioListener.pause = false;
-        Cursor.lockState = InventoryManager.IsInventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = InventoryManager.IsInventoryOpen;
+        bool inventoryOpen = InventoryManager.IsInventoryOpen;
+        Time.timeScale = inventoryOpen ? 0f : 1f;
+        AudioListener.pause = inventoryOpen;
+        Cursor.lockState = inventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = inventoryOpen;
     }
 
     private void StopDeathCue()
