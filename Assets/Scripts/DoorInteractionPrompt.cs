@@ -54,7 +54,7 @@ public class DoorInteractionPrompt : MonoBehaviour
         WorldPickup pickup = InventoryManager.NearbyPickup;
         if (pickup != null && pickup.isActiveAndEnabled)
         {
-            promptLabel.text = $"Press E to pick up {pickup.DisplayName}";
+            promptLabel.text = $"(E) Pick up {pickup.DisplayName}";
             holdProgressFill.parent.style.display = DisplayStyle.None;
             prompt.style.display = DisplayStyle.Flex;
             return;

@@ -20,6 +20,9 @@ public class PlayerHud : MonoBehaviour
     [SerializeField] internal FantasticWindow inventoryWindow;
     [SerializeField] internal Image selectedFrame;
 
+    [Header("Map")]
+    [SerializeField] private GameObject mapPanel;
+
     [Header("Health and Dash")]
     [SerializeField] internal FantasticBar healthBar;
     [SerializeField] internal TMP_Text dashCooldown;
@@ -56,6 +59,15 @@ public class PlayerHud : MonoBehaviour
     private int displayedChargePercent = -1;
     private int displayedGemCount = -1;
     private bool? displayedFuseCollected;
+
+    internal bool HasMap => mapPanel != null;
+
+    internal void SetMapVisible(bool visible)
+    {
+        if (mapPanel == null) return;
+        if (visible) mapPanel.transform.SetAsLastSibling();
+        mapPanel.SetActive(visible);
+    }
 
     internal void BindCompass(Transform heading)
     {

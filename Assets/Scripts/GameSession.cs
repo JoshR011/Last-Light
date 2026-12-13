@@ -15,11 +15,12 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-20)]
 public class GameSession : MonoBehaviour
 {
-    private enum State { Menu, Playing, Paused, Dead, Won, Transitioning }
+    private enum State { Menu, Playing, ViewingMap, Paused, Dead, Won, Transitioning }
 
     [Header("Player and Lives")]
     [SerializeField, Min(1)] private int startingLives = 3;
     [SerializeField] private Life player;
+    [SerializeField] private PlayerHud mapHud;
 
     [Header("Opening Tutorial")]
     [SerializeField] private OpeningNote openingNote;
@@ -89,11 +90,31 @@ public class GameSession : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+        Keyboard keyboard = Keyboard.current;
+        bool canPause = state == State.Playing && (travel == null || !travel.IsTransitioning);
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
+        {
+            if (state == State.ViewingMap)
+            {
+                ResumeGameplay();
+                return;
+            }
+            if (canPause && !InventoryManager.IsInventoryOpen && mapHud != null && mapHud.HasMap)
+            {
+                ShowGameplayPause(State.ViewingMap);
+                return;
+            }
+        }
+
+        if (keyboard != null && keyboard.pKey.wasPressedThisFrame)
         {
             if (state == State.Paused)
             {
                 HandlePrimaryMenuAction();
+            }
+            else if (state == State.ViewingMap)
+            {
+                ShowGameplayPause(State.Paused);
             }
             else if (state == State.Playing)
             {
@@ -101,18 +122,31 @@ public class GameSession : MonoBehaviour
             }
         }
 
-        if (pauseRequested && state == State.Playing && (travel == null || !travel.IsTransitioning))
+        if (pauseRequested && canPause)
         {
-            pauseRequested = false;
-            state = State.Paused;
+            ShowGameplayPause(State.Paused);
+        }
+    }
+
+    private void ShowGameplayPause(State pauseState)
+    {
+        if (state == State.Playing)
+        {
             restorePlayerInput = playerInput != null && playerInput.inputIsActive;
             if (restorePlayerInput)
             {
                 playerInput.DeactivateInput();
             }
+        }
 
-            PauseGameplay();
-            AudioListener.pause = true;
+        pauseRequested = false;
+        state = pauseState;
+        bool viewingMap = pauseState == State.ViewingMap;
+        PauseGameplay(showCursor: !viewingMap);
+        AudioListener.pause = true;
+        SetMapVisible(viewingMap);
+        if (!viewingMap)
+        {
             screen.ShowPause(movement?.MouseSensitivityPercent);
         }
     }
@@ -124,10 +158,11 @@ public class GameSession : MonoBehaviour
             return false;
         }
 
-        if (state == State.Playing || state == State.Paused)
+        if (state == State.Playing || state == State.Paused || state == State.ViewingMap)
         {
             pauseRequested = false;
             restorePlayerInput = false;
+            SetMapVisible(false);
             AudioListener.pause = false;
             livesRemaining--;
             state = State.Transitioning;
@@ -146,6 +181,7 @@ public class GameSession : MonoBehaviour
         BossDefeated = true;
         state = State.Won;
         pauseRequested = false;
+        SetMapVisible(false);
         StopDeathCue();
         player.gameObject.SetActive(false);
         PauseGameplay();
@@ -343,17 +379,23 @@ public class GameSession : MonoBehaviour
         return startPosition;
     }
 
-    private void PauseGameplay()
+    private void SetMapVisible(bool visible)
+    {
+        if (mapHud != null) mapHud.SetMapVisible(visible);
+    }
+
+    private void PauseGameplay(bool showCursor = true)
     {
         Time.timeScale = 0f;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        Cursor.lockState = showCursor ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = showCursor;
     }
 
     private void ResumeGameplay()
     {
         if (BossDefeated) return;
 
+        SetMapVisible(false);
         screen.Hide();
         player.gameObject.SetActive(true);
         Physics.SyncTransforms();

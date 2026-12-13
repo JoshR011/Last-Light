@@ -57826,7 +57826,7 @@ MonoBehaviour:
   holdSeconds: 2
   interactionOffset: {x: 0, y: 1.2, z: 0}
   interactionSurface: {fileID: 7100000000004115}
-  promptText: Hold E to enter the warehouse
+  promptText: (E) Hold to enter the warehouse
   exitsInterior: 0
   interiorScenePath: Assets/Scenes/Boss_Fight.unity
   entranceSpawnName: EntranceSpawn
@@ -605180,6 +605180,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   startingLives: 3
   player: {fileID: 984231700100001}
+  mapHud: {fileID: 795450010171000002}
   openingNote: {fileID: 984231700100006}
   openingZombieRoots:
   - {fileID: 535159498}
