@@ -50,21 +50,23 @@ The warehouse is the center of the reanimation operation and contains the resear
 
 ## Gameplay
 
-* The player wakes up in a small room on the property, enters the outdoor zone, and must find a way into the warehouse.
-* Three puzzles and challenges are spread throughout the map. Paper clues guide the player to each starting location, and completing the puzzles rewards the player with the objects needed to unlock the warehouse door.
-  * Puzzle 1: A keypad that requires information found throughout the map to determine the correct access code.
-  * Puzzle 2: A parkour course that the player must complete without falling.
-  * Puzzle 3: Several crates are placed around the map, but only one contains the correct object. Breaking an incorrect crate causes a small light to point toward the correct one.
-* The player can walk, crouch, slide, jump, and dash. Moving creates noise that can alert nearby enemies.
-* Combat uses first-person aiming and shooting. Crosshair bloom reduces accuracy while the player is moving.
-* A flashlight helps the player navigate dark areas but has limited battery power. Replacement batteries can be collected throughout the map.
-* Health items restore lost health, while perks can provide upgrades such as life steal or increased weapon damage.
-* The player can activate a generator to illuminate the warehouse before fighting the final boss. Skipping the generator is possible, but it makes the encounter more difficult.
-* Defeating the boss completes the game's main objective and permanently unlocks the warehouse as a safe point.
-* The game uses WASD to walk and the mouse to aim, with additional inputs for jumping, crouching, sliding, dashing, interacting, and toggling the flashlight.
-* The interface will display a crosshair along with the player's health and remaining flashlight battery.
+* The player starts in an outdoor clearing with a tutorial note. The four dock houses, farmhouse, and barn contain readable notes about a missing reporter and the warehouse experiments.
+* Collect both gems, then hold E at the warehouse entrance to enter the arena. The world map marks four search areas for the keypad clues.
+  * **Red gem.** Find the four paper clues and use them to open the keypad-locked building.
+  * **Blue gem.** Cross the lake on the parkour route, using fixed landings, narrow beams, and moving platforms to reach the smaller island.
+* Break crates to find weapons, ammo, flashlight batteries, and healing potions. One crate contains the fuse for the optional warehouse generator. Until you find it, breaking other crates briefly shows the direction of the fuse crate. Powering the generator lights the arena for the final fight.
+* Walking and shooting can attract zombies. Crouch-walking lets the player move quietly. Combat starts with a pistol, and the player can collect an automatic rifle and a burst-fire SMG. Each weapon has separate magazine and reserve ammo, and the crosshair expands when firing.
+* The flashlight drains its battery while on. Use batteries to recharge it and healing potions to restore health. The HUD tracks health, remaining lives, ammo, flashlight charge, and quest items. The compass and world map help with navigation.
+* The player starts with three lives. Each death costs a life and clears the hotbar and backpack. Respawning restores health and returns the player to dry ground inside the main island's walls with the pistol, 12 rounds loaded, and 36 in reserve. Defeat the warehouse boss to win.
 
-Graphics:
+**Controls**
+
+* Use WASD to move, the mouse to look, Space to jump, C to toggle crouch, Left Ctrl to slide or change stance, and Left Shift to dash.
+* Left-click to shoot, press R to reload, and press F to toggle the flashlight. Use 1–6 to select a hotbar slot.
+* Press E to collect loot or read a nearby note. Walk over the fuse to pick it up. Hold E to use doors or start the generator once you have the fuse.
+* Press Tab to open the inventory, M to open the world map, or P to open the pause menu. Each pauses gameplay.
+
+**Graphics**
 
 * First-person perspective with low-poly visuals inspired by classic shooters.
 * A dark, low-visibility environment in which the flashlight and weapon fire provide important sources of light.
