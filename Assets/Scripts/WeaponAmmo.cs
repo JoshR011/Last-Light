@@ -32,6 +32,7 @@ public class WeaponAmmo : MonoBehaviour
     private ReloadCue[] reloadCues = System.Array.Empty<ReloadCue>();
 
     private int roundsInMagazine;
+    private int? startingReserveAmmo;
     private bool isReloading;
     private float reloadStartTime;
     private float reloadDuration;
@@ -51,10 +52,21 @@ public class WeaponAmmo : MonoBehaviour
 
     private void Awake()
     {
+        startingReserveAmmo ??= reserveAmmo;
         roundsInMagazine = magazineSize;
     }
 
-    private void OnDisable()
+    private void OnDisable() => CancelReload();
+
+    internal void ResetAmmo()
+    {
+        CancelReload();
+        startingReserveAmmo ??= reserveAmmo;
+        roundsInMagazine = magazineSize;
+        reserveAmmo = startingReserveAmmo.Value;
+    }
+
+    private void CancelReload()
     {
         if (reloadRoutine != null)
         {
@@ -101,6 +113,8 @@ public class WeaponAmmo : MonoBehaviour
 
     public void AddReserveAmmo(int amount)
     {
+        // Ammo can be picked up for a holstered gun before its Awake runs.
+        startingReserveAmmo ??= reserveAmmo;
         reserveAmmo += amount;
     }
 

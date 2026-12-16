@@ -158,6 +158,14 @@ Graphics:
 * ~~Add parkour puzzle.~~
 * ~~Add sound based detection for zombie.~~
 
+### Final Project Submission
+
+* ~~Added the map.~~
+* ~~Refined the story.~~
+* ~~Added an ammo system.~~
+* ~~Made the game pause while the inventory is open.~~
+* ~~Polished the main menu.~~
+
 ## Development
 
 ### Project Checkpoint 1-2:
@@ -908,3 +916,51 @@ Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the titl
 * Fire a few rounds and press R. Listen for the magazine and charging sounds during the reload, then check the magazine and reserve counts.
 * Find **Parkour Course** in the map Hierarchy. Jump onto a moving platform, ride it, and time the next jump toward a landing or balance beam.
 * Stay outside a zombie's line of sight and compare its response to walking, crouch-walking, and firing nearby.
+
+### Final Project Submission
+
+**In-Game World Map**
+
+Press M to open a top-down map of the outdoor area. The map shows landmarks such as the warehouse, farm, docks, and parkour route. Four marked search areas guide the player toward the paper clues for the warehouse keypad. `GameSession.cs` pauses gameplay while the map is open. Press M again to close it and resume.
+
+<img src="REPLACE_WITH_WORLD_MAP_IMAGE_URL" alt="Placeholder for the in-game map showing the four clue search areas" width="650" />
+
+**Story Notes**
+
+We added a paper note to each of the four dock houses, the farmhouse, and the barn. The notes follow missing reporter Lena Mercer through her investigation and include accounts from a dockhand and a captive. Together, they connect the disappearances to the warehouse experiments.
+
+Look at a nearby note and press E to lift it into view. Gameplay pauses while the note is open. Press Enter or Esc to close it. The paper material limits how brightly the flashlight can illuminate the page so the words stay readable in the world.
+
+<img src="REPLACE_WITH_STORY_NOTE_IMAGE_URL" alt="Placeholder for a story note opened in one of the house interiors" width="650" />
+
+**Ammunition System**
+
+`WeaponAmmo.cs` tracks the loaded magazine and reserve ammunition separately for the pistol, AR, and Burst SMG. Firing uses a loaded round, and reloading transfers rounds from the reserve into the magazine. The HUD shows both counts and displays **Reloading...** while a reload is in progress.
+
+When a crate rolls a weapon the player already owns, it drops the matching ammunition. Press E near the pickup to add those rounds to that weapon's reserve. The three ammo pickup models use Unity primitives. After respawning, the player starts with the pistol and its default loadout of 12 rounds loaded and 36 in reserve.
+
+<img src="REPLACE_WITH_AMMO_SYSTEM_IMAGE_URL" alt="Placeholder for an ammo pickup and the magazine and reserve counts on the HUD" width="650" />
+
+**Inventory Pause**
+
+Press Tab to open the inventory. `InventoryManager.cs` pauses gameplay and audio, disables the player's controls, and releases the cursor so the player can move items between the backpack and hotbar. Press Tab again or use the inventory's close button to return to play.
+
+<img src="REPLACE_WITH_INVENTORY_PAUSE_IMAGE_URL" alt="Placeholder for the open inventory showing the backpack and hotbar" width="650" />
+
+**Polished Main Menu**
+
+The game now opens in `Menu.unity` with the **Last Light** title and **Play** and **Quit** buttons. `MenuCamera.cs` cycles through three moving views of the outdoor environment and fades between them. A dark overlay keeps the title and buttons readable over the scenery.
+
+**Play** loads `Map.unity` and begins the opening tutorial. The **Quit** button closes desktop builds and is hidden in the WebGL build.
+
+<img src="REPLACE_WITH_MAIN_MENU_IMAGE_URL" alt="Placeholder for the Last Light title screen and its moving scenery background" width="650" />
+
+**Instructions for Testing the Final Project Submission**
+
+Open `Assets/Scenes/Menu.unity` in Unity and enter Play Mode. Watch the camera fade between views of the outdoor environment, then select **Play**. Press E to open the tutorial paper and Enter to close it.
+
+* Press M to open the world map. Check that the four clue search areas are visible and gameplay pauses. Press M again to resume.
+* Hold E near a dock house, farmhouse, or barn door to enter. Shine the flashlight on the note and check that the lettering stays readable. Press E at the prompt to read the close-up, then press Enter or Esc to close it.
+* Fire a few rounds and press R. Check that the HUD shows **Reloading...** and that rounds move from reserve into the magazine. Break crates until one drops ammo for a weapon you own, then press E near the pickup and check that its reserve count increases.
+* Press Tab while a zombie is moving. Check that gameplay and audio pause and the cursor is available to move an item between the backpack and hotbar. Close the inventory and verify that movement and audio resume.
+* Let the player die with a life remaining and select **Respawn**. Check that the pistol is equipped with 12 rounds loaded and 36 in reserve.

@@ -2,9 +2,10 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
  * Date Last Updated: 2026-12-07
- * Summary: Updates the HUD compass, quest counters, flashlight charge meter, and firing crosshair.
+ * Summary: Updates the HUD lives, compass, quest counters, flashlight charge meter, and firing crosshair.
  */
 
+using System.Collections.Generic;
 using MyIndieGames.FantasticUI;
 using TMPro;
 using UnityEngine;
@@ -30,6 +31,10 @@ public class PlayerHud : MonoBehaviour
     [Header("Health and Dash")]
     [SerializeField] internal FantasticBar healthBar;
     [SerializeField] internal TMP_Text dashCooldown;
+
+    [Header("Lives")]
+    [SerializeField] private RectTransform lifeCounter;
+    [SerializeField] private Sprite heartSprite;
 
     [Header("Compass")]
     [SerializeField] private RectTransform compassDial;
@@ -58,9 +63,13 @@ public class PlayerHud : MonoBehaviour
 
     private float crosshairSpread;
 
+    private static readonly Color FilledHeart = new Color32(237, 82, 87, 255);
+    private static readonly Color LostHeart = new Color32(173, 164, 162, 105);
+    private readonly List<Image> lifeHearts = new List<Image>();
     private Transform compassHeading;
     private FlashlightController flashlight;
     private GameSession gameSession;
+    private int displayedLives = -1;
     private int displayedChargePercent = -1;
     private int displayedGemCount = -1;
     private bool? displayedFuseCollected;
@@ -95,6 +104,8 @@ public class PlayerHud : MonoBehaviour
     internal void BindSession(GameSession session)
     {
         gameSession = session;
+        interactionPrompt?.BindSession(session);
+        ConfigureLifeCounter();
         displayedGemCount = -1;
         displayedFuseCollected = null;
         if (questCounters != null) questCounters.SetActive(gameSession != null);
@@ -104,6 +115,7 @@ public class PlayerHud : MonoBehaviour
     private void OnEnable()
     {
         WeaponAmmo.Fired += OnWeaponFired;
+        UpdateLifeCounter();
     }
 
     private void OnDisable()
@@ -121,8 +133,56 @@ public class PlayerHud : MonoBehaviour
     {
         UpdateCompass();
         UpdateFlashlightCharge();
+        UpdateLifeCounter();
         UpdateQuestCounters();
         UpdateCrosshair();
+    }
+
+    private void ConfigureLifeCounter()
+    {
+        if (lifeCounter == null) return;
+
+        int count = gameSession != null && heartSprite != null ? gameSession.StartingLives : 0;
+        lifeCounter.gameObject.SetActive(count > 0);
+        while (lifeHearts.Count < count)
+        {
+            var heartObject = new GameObject($"Life {lifeHearts.Count + 1}", typeof(RectTransform), typeof(Image), typeof(Shadow));
+            heartObject.layer = lifeCounter.gameObject.layer;
+            heartObject.transform.SetParent(lifeCounter, false);
+            Image heart = heartObject.GetComponent<Image>();
+            heart.sprite = heartSprite;
+            heart.preserveAspect = true;
+            heart.raycastTarget = false;
+            RectTransform rect = heart.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            rect.sizeDelta = new Vector2(40f, 40f);
+
+            Shadow shadow = heartObject.GetComponent<Shadow>();
+            shadow.effectColor = new Color32(14, 12, 14, 200);
+            shadow.effectDistance = new Vector2(1f, -2f);
+            lifeHearts.Add(heart);
+        }
+
+        for (int index = 0; index < lifeHearts.Count; index++)
+        {
+            Image heart = lifeHearts[index];
+            heart.gameObject.SetActive(index < count);
+            heart.rectTransform.anchoredPosition = new Vector2(-48f * (count - index - 1), 0f);
+        }
+
+        displayedLives = -1;
+        UpdateLifeCounter();
+    }
+
+    private void UpdateLifeCounter()
+    {
+        if (gameSession == null || displayedLives == gameSession.LivesRemaining) return;
+
+        displayedLives = gameSession.LivesRemaining;
+        for (int index = 0; index < lifeHearts.Count; index++)
+        {
+            lifeHearts[index].color = index < displayedLives ? FilledHeart : LostHeart;
+        }
     }
 
     private void UpdateQuestCounters()

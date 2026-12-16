@@ -3146,6 +3146,156 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
+--- !u!1001 &890000001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1902796773373193219, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_text
+      value: "<size=125%><b>MERCER'S LAST DRAFT</b></size>\n\nJo got me out of the house. I heard the truck come back for her before I reached the road. Inside the warehouse I saw a man I covered in an obituary last winter. He was strapped to a table. He moved.\n\nI'm going back for Jo."
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_fontSize
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_fontSizeBase
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_fontSizeMin
+      value: 0.45
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_fontSizeMax
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2344477688699433543, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_VerticalAlignment
+      value: 256
+      objectReference: {fileID: 0}
+    - target: {fileID: 3681515526282246071, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_Name
+      value: Story Note - Mercer's last draft
+      objectReference: {fileID: 0}
+    - target: {fileID: 5893861226869340468, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.56
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.71
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 6.984
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.16
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.012340715
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.70699909
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.012340715
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.70699909
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3681515526282246071, guid: 441dd63c90794402ca65dd45facef75d,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 890000003}
+  m_SourcePrefab: {fileID: 100100000, guid: 441dd63c90794402ca65dd45facef75d, type: 3}
+--- !u!1 &890000002 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3681515526282246071, guid: 441dd63c90794402ca65dd45facef75d,
+    type: 3}
+  m_PrefabInstance: {fileID: 890000001}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &890000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 890000002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 811cfce82c5f49cc80f0ddfd05f11372, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3153,3 +3303,4 @@ SceneRoots:
   - {fileID: 1933845732}
   - {fileID: 598044163}
   - {fileID: 810000002}
+  - {fileID: 890000001}

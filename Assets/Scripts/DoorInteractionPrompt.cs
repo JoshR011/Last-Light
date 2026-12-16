@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
  * Date Last Updated: 2026-12-07
- * Summary: Shows a nearby pickup or door interaction and its hold progress.
+ * Summary: Shows nearby interactions and their hold progress.
  */
 
 using UnityEngine;
@@ -17,6 +17,7 @@ public class DoorInteractionPrompt : MonoBehaviour
     private GameObject textBox;
     private GameObject holdBox;
     private GameObject player;
+    private GameSession gameSession;
 
     private void Awake()
     {
@@ -28,6 +29,11 @@ public class DoorInteractionPrompt : MonoBehaviour
     internal void BindPlayer(GameObject owner)
     {
         player = owner;
+    }
+
+    internal void BindSession(GameSession session)
+    {
+        gameSession = session;
     }
 
     private void OnDisable()
@@ -47,6 +53,12 @@ public class DoorInteractionPrompt : MonoBehaviour
         if (pickup != null && pickup.isActiveAndEnabled)
         {
             Show($"(E) Pick Up {pickup.DisplayName}");
+            return;
+        }
+
+        if (gameSession != null && gameSession.FindReadableStoryNote() != null)
+        {
+            Show("(E) Read Note");
             return;
         }
 

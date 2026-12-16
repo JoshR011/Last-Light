@@ -23,7 +23,6 @@ public class DockHouseTravel : MonoBehaviour
     public bool IsTransitioning { get; private set; }
     public bool IsInside { get; private set; }
     internal bool IsInBossRoom => IsInside && interiorScene.path == BossScenePath;
-    internal Transform BossRespawnPoint => IsInBossRoom ? interiorSpawn : null;
     internal string ExitBlockReason => IsInBossRoom && (gameSession == null || !gameSession.BossDefeated)
         ? "Defeat the Boss to Leave"
         : null;
@@ -31,7 +30,6 @@ public class DockHouseTravel : MonoBehaviour
     private Coroutine doorSoundSequence;
     private Scene exteriorScene;
     private Scene interiorScene;
-    private Transform interiorSpawn;
     private GameSession gameSession;
     private Vector3 returnPosition;
     private Quaternion returnRotation;
@@ -117,7 +115,7 @@ public class DockHouseTravel : MonoBehaviour
             yield return load;
 
             interiorScene = SceneManager.GetSceneByPath(scenePath);
-            interiorSpawn = PrepareInterior(spawnName);
+            Transform interiorSpawn = PrepareInterior(spawnName);
             if (interiorSpawn == null)
             {
                 Debug.LogError("Interior is missing spawn: " + spawnName, this);
@@ -202,7 +200,6 @@ public class DockHouseTravel : MonoBehaviour
         SceneManager.MoveGameObjectToScene(gameObject, exteriorScene);
         ResumeExterior();
         IsInside = false;
-        interiorSpawn = null;
     }
 
     private AsyncOperation UnloadInterior()

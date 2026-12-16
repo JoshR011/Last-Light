@@ -605186,6 +605186,10 @@ MonoBehaviour:
   - {fileID: 535159498}
   - {fileID: 984231700100005}
   openingGraceSeconds: 10
+  respawnGround: {fileID: 7100000000000004}
+  mainIslandRespawnArea:
+    m_Center: {x: 46, y: 27, z: 0}
+    m_Extent: {x: 260, y: 26, z: 226}
 --- !u!1 &984231700100005 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3919240952163783167, guid: 3acae5c90dba4292942f2aeac3e38db5,

@@ -117,7 +117,7 @@ public class HoldDoorInteraction : MonoBehaviour
         {
             player = GameObject.FindGameObjectWithTag("Player");
         }
-        if (InventoryManager.PickupPressUsed)
+        if (InventoryManager.InteractPressUsed || Time.timeScale <= 0f)
         {
             needsRelease = true;
         }

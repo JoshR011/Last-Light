@@ -69,7 +69,7 @@ public class InventoryManager : MonoBehaviour
     public static bool IsInventoryOpen => instance != null && instance.inventoryOpen;
     public static WeaponAmmo EquippedAmmo => instance != null ? instance.equippedAmmo : null;
     internal static WorldPickup NearbyPickup { get; private set; }
-    internal static bool PickupPressUsed { get; private set; }
+    internal static bool InteractPressUsed { get; private set; }
     internal FirstPersonWeapon EquippedFirstPersonWeapon { get; private set; }
     internal FirstPersonConsumable EquippedConsumable { get; private set; }
 
@@ -101,6 +101,11 @@ public class InventoryManager : MonoBehaviour
         }
 
         InitializeHud();
+        EquipStartingPistol();
+    }
+
+    private void EquipStartingPistol()
+    {
         if (TryCollectWeapon(WeaponType.Pistol))
         {
             SelectInventorySlot(0);
@@ -109,6 +114,26 @@ public class InventoryManager : MonoBehaviour
         {
             Debug.LogError("The player's inventory needs a pistol child for the starting weapon.", this);
         }
+    }
+
+    internal void ResetForRespawn()
+    {
+        if (hud == null) return;
+
+        selectedSlotIndex = -1;
+        hud.selectedFrame.enabled = false;
+        UpdateHeldItem();
+        hud.hotbar.Clear();
+        hud.bag.Clear();
+
+        // Ammo belongs to the weapon models, which survive even after their inventory items are lost.
+        foreach (FantasticItem weapon in weaponItems.Values)
+        {
+            if (heldModels[weapon].TryGetComponent(out WeaponAmmo ammo)) ammo.ResetAmmo();
+        }
+
+        EquipStartingPistol();
+        hotbarChanged = false;
     }
 
     private void RegisterWeapon(WeaponType type, GameObject weapon, Sprite icon, string displayName, string description)
@@ -309,7 +334,7 @@ public class InventoryManager : MonoBehaviour
     private void Update()
     {
         NearbyPickup = null;
-        PickupPressUsed = false;
+        InteractPressUsed = false;
         if (!CanUseItems()) return;
 
         Keyboard keyboard = Keyboard.current;
@@ -324,10 +349,18 @@ public class InventoryManager : MonoBehaviour
         if (inventoryOpen || !gameplayInputActive) return;
 
         NearbyPickup = WorldPickup.FindClosest(player.position + Vector3.up * 1.2f);
-        if (NearbyPickup != null && keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        if (keyboard != null && keyboard.eKey.wasPressedThisFrame)
         {
-            PickupPressUsed = true;
-            NearbyPickup.TryCollect(this);
+            if (NearbyPickup != null)
+            {
+                InteractPressUsed = true;
+                NearbyPickup.TryCollect(this);
+            }
+            else if (gameSession != null && gameSession.TryReadStoryNote())
+            {
+                InteractPressUsed = true;
+                return;
+            }
         }
 
         if (selectedSlotIndex >= 0 && !KeypadInteractionFPV.ConsumingClick &&
@@ -403,7 +436,7 @@ public class InventoryManager : MonoBehaviour
         if (instance == this)
         {
             NearbyPickup = null;
-            PickupPressUsed = false;
+            InteractPressUsed = false;
         }
         if (hud != null)
         {

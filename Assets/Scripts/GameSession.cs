@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-20)]
 public class GameSession : MonoBehaviour
 {
-    private enum State { Playing, ViewingMap, Paused, Dead, Won, Transitioning }
+    private enum State { Playing, ReadingNote, ViewingMap, Paused, Dead, Won, Transitioning }
 
     [Header("Player and Lives")]
     [SerializeField, Min(1)] private int startingLives = 3;
@@ -27,6 +27,10 @@ public class GameSession : MonoBehaviour
     [SerializeField] private GameObject[] openingZombieRoots;
     [SerializeField, Min(0f)] private float openingGraceSeconds = 10f;
 
+    [Header("Main Island Respawn")]
+    [SerializeField] private Transform respawnGround;
+    [SerializeField] private Bounds mainIslandRespawnArea;
+
     private const string MenuScenePath = "Assets/Scenes/Menu.unity";
     private const int SpawnAttempts = 64;
     private const float SpawnClearance = 0.08f;
@@ -36,7 +40,6 @@ public class GameSession : MonoBehaviour
 
     private readonly HashSet<GemColor> collectedGems = new HashSet<GemColor>();
     private State state = State.Transitioning;
-    private int livesRemaining;
     private DockHouseTravel travel;
     private PlayerInput playerInput;
     private PlayerMovement movement;
@@ -46,11 +49,16 @@ public class GameSession : MonoBehaviour
     private Quaternion startRotation;
     private SessionScreen screen;
     private AudioSource deathCue;
+    private StoryNote readingNote;
+    private Coroutine readingNoteRoutine;
+    private Canvas hiddenReadingHud;
     private readonly List<GameObject> suspendedZombies = new List<GameObject>();
 
     internal int GemCount => collectedGems.Count;
     internal bool HasBothGems => GemCount == RequiredGems;
     internal bool IsPlaying => state == State.Playing;
+    internal int StartingLives => Mathf.Max(1, startingLives);
+    internal int LivesRemaining { get; private set; }
     internal bool BossDefeated { get; private set; }
 
     private void Awake()
@@ -62,6 +70,7 @@ public class GameSession : MonoBehaviour
             return;
         }
 
+        LivesRemaining = StartingLives;
         travel = player.GetComponent<DockHouseTravel>();
         playerInput = player.GetComponent<PlayerInput>();
         movement = player.GetComponent<PlayerMovement>();
@@ -73,7 +82,6 @@ public class GameSession : MonoBehaviour
 
     private void Start()
     {
-        livesRemaining = Mathf.Max(1, startingLives);
         player.gameObject.SetActive(false);
         if (openingNote != null)
         {
@@ -92,6 +100,16 @@ public class GameSession : MonoBehaviour
 
     private void Update()
     {
+        if (state == State.ReadingNote)
+        {
+            if (readingNote == null || !readingNote.isActiveAndEnabled)
+            {
+                StopReadingNote();
+                ResumeGameplay();
+            }
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         bool canPause = state == State.Playing && (travel == null || !travel.IsTransitioning);
         if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
@@ -134,11 +152,7 @@ public class GameSession : MonoBehaviour
     {
         if (state == State.Playing)
         {
-            restorePlayerInput = playerInput != null && playerInput.inputIsActive;
-            if (restorePlayerInput)
-            {
-                playerInput.DeactivateInput();
-            }
+            SuspendPlayerInput();
         }
 
         pauseRequested = false;
@@ -153,6 +167,59 @@ public class GameSession : MonoBehaviour
         }
     }
 
+    internal StoryNote FindReadableStoryNote()
+    {
+        if (!isActiveAndEnabled || state != State.Playing || Time.timeScale <= 0f || !Application.isFocused ||
+            InventoryManager.IsInventoryOpen || movement == null || !player.gameObject.activeInHierarchy ||
+            player.currentHealth <= 0f || (travel != null && travel.IsTransitioning))
+        {
+            return null;
+        }
+
+        return StoryNote.FindReachable(player.transform, movement.cameraTransform);
+    }
+
+    internal bool TryReadStoryNote()
+    {
+        StoryNote note = FindReadableStoryNote();
+        if (note == null) return false;
+
+        readingNote = note;
+        state = State.ReadingNote;
+        pauseRequested = false;
+        SuspendPlayerInput();
+        PauseGameplay(showCursor: false);
+        AudioListener.pause = true;
+
+        Canvas hudCanvas = mapHud != null ? mapHud.GetComponent<Canvas>() : null;
+        if (hudCanvas != null && hudCanvas.enabled)
+        {
+            hiddenReadingHud = hudCanvas;
+            hiddenReadingHud.enabled = false;
+        }
+
+        readingNoteRoutine = StartCoroutine(ReadStoryNote());
+        return true;
+    }
+
+    private IEnumerator ReadStoryNote()
+    {
+        yield return readingNote.Read(movement.cameraTransform, transform);
+        readingNoteRoutine = null;
+        StopReadingNote();
+        ResumeGameplay();
+    }
+
+    private void StopReadingNote()
+    {
+        if (readingNoteRoutine != null) StopCoroutine(readingNoteRoutine);
+        readingNoteRoutine = null;
+        if (readingNote != null) readingNote.EndReading();
+        readingNote = null;
+        if (hiddenReadingHud != null) hiddenReadingHud.enabled = true;
+        hiddenReadingHud = null;
+    }
+
     internal bool HandlePlayerDeath(Life deadPlayer)
     {
         if (!isActiveAndEnabled || deadPlayer != player)
@@ -160,13 +227,14 @@ public class GameSession : MonoBehaviour
             return false;
         }
 
-        if (state == State.Playing || state == State.Paused || state == State.ViewingMap)
+        if (state == State.Playing || state == State.Paused || state == State.ViewingMap || state == State.ReadingNote)
         {
+            if (state == State.ReadingNote) StopReadingNote();
             pauseRequested = false;
             restorePlayerInput = false;
             SetMapVisible(false);
             AudioListener.pause = false;
-            livesRemaining--;
+            LivesRemaining--;
             state = State.Transitioning;
             StartCoroutine(ShowDeath());
         }
@@ -202,7 +270,8 @@ public class GameSession : MonoBehaviour
 
         deathCue = player.GetComponent<PlayerHealthAudio>()?.PlayDeath(false);
         player.gameObject.SetActive(false);
-        screen.ShowDeath(livesRemaining > 0);
+        player.GetComponentInChildren<InventoryManager>(true)?.ResetForRespawn();
+        screen.ShowDeath(LivesRemaining > 0);
         PauseGameplay();
         state = State.Dead;
 
@@ -219,7 +288,7 @@ public class GameSession : MonoBehaviour
 
     private void HandlePrimaryMenuAction()
     {
-        bool canRespawn = state == State.Dead && livesRemaining > 0;
+        bool canRespawn = state == State.Dead && LivesRemaining > 0;
         if (state != State.Paused && !canRespawn)
         {
             return;
@@ -266,13 +335,10 @@ public class GameSession : MonoBehaviour
         {
             Physics.SyncTransforms();
             openingNote.PrepareTutorial(player);
+            startPosition = player.transform.position;
             player.gameObject.SetActive(true);
             Physics.SyncTransforms();
-            restorePlayerInput = playerInput != null && playerInput.inputIsActive;
-            if (restorePlayerInput)
-            {
-                playerInput.DeactivateInput();
-            }
+            SuspendPlayerInput();
             yield return openingNote.ShowTutorial();
         }
         ResumeGameplay();
@@ -309,8 +375,7 @@ public class GameSession : MonoBehaviour
         if (BossDefeated) yield break;
         StopDeathCue();
 
-        Transform bossSpawn = travel != null ? travel.BossRespawnPoint : null;
-        AsyncOperation unloadInterior = travel != null && bossSpawn == null ? travel.ReturnToMapForRespawn() : null;
+        AsyncOperation unloadInterior = travel != null ? travel.ReturnToMapForRespawn() : null;
         if (unloadInterior != null)
         {
             yield return unloadInterior;
@@ -319,13 +384,20 @@ public class GameSession : MonoBehaviour
         player.GetComponent<PlayerCrouchSlide>()?.ResetForRespawn();
         movement?.ResetForRespawn();
         player.GetComponent<PlayerDash>()?.ResetForRespawn();
-        Vector3 position = bossSpawn != null ? bossSpawn.position : FindRespawnPosition();
-        Quaternion rotation = bossSpawn != null ? bossSpawn.rotation : startRotation;
-        player.transform.SetPositionAndRotation(position, rotation);
+        Physics.SyncTransforms();
+        if (!TryFindRespawnPosition(out Vector3 position))
+        {
+            Debug.LogWarning("No clear spawn on the main island is available.", this);
+            state = State.Dead;
+            screen.ShowDeath(LivesRemaining > 0);
+            yield break;
+        }
+
+        player.transform.SetPositionAndRotation(position, startRotation);
         if (player.TryGetComponent(out Rigidbody body))
         {
             body.position = position;
-            body.rotation = rotation;
+            body.rotation = startRotation;
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
         }
@@ -333,52 +405,83 @@ public class GameSession : MonoBehaviour
         ResumeGameplay();
     }
 
-    private Vector3 FindRespawnPosition()
+    private bool TryFindRespawnPosition(out Vector3 position)
     {
-        if (!player.TryGetComponent(out CapsuleCollider capsule))
+        position = default;
+        if (respawnGround == null || !player.TryGetComponent(out CapsuleCollider capsule))
         {
-            return startPosition;
+            return false;
         }
 
         NavMeshTriangulation mesh = NavMesh.CalculateTriangulation();
-        if (mesh.indices.Length < 3)
-        {
-            return startPosition;
-        }
-
-        Vector3 scale = player.transform.lossyScale;
-        float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
-        float halfHeight = Mathf.Max(capsule.height * Mathf.Abs(scale.y) * 0.5f, radius);
-        Vector3 capsuleCenter = startRotation * Vector3.Scale(capsule.center, scale);
+        int triangleCount = mesh.indices.Length / 3;
         int enemyLayers = LayerMask.GetMask("Enemy");
         Vector3 deathPosition = player.transform.position;
+        Vector3? clearIslandFallback = null;
 
-        for (int attempt = 0; attempt < SpawnAttempts; attempt++)
+        for (int attempt = 0; triangleCount > 0 && attempt < SpawnAttempts; attempt++)
         {
-            int index = Random.Range(0, mesh.indices.Length / 3) * 3;
+            int index = Random.Range(0, triangleCount) * 3;
             Vector3 first = mesh.vertices[mesh.indices[index]];
             Vector3 second = mesh.vertices[mesh.indices[index + 1]];
             Vector3 third = mesh.vertices[mesh.indices[index + 2]];
             Vector3 point = Vector3.Lerp(first, Vector3.Lerp(second, third, Random.value), Mathf.Sqrt(Random.value));
 
-            if ((point - deathPosition).sqrMagnitude < MinimumDistanceFromDeath * MinimumDistanceFromDeath ||
-                !Physics.Raycast(point + Vector3.up, Vector3.down, out RaycastHit ground,
-                    2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.5f ||
-                Physics.CheckSphere(ground.point, MinimumDistanceFromEnemy, enemyLayers, QueryTriggerInteraction.Ignore))
+            if (!TryGroundRespawnPoint(point, capsule, out Vector3 candidate))
             {
                 continue;
             }
 
-            Vector3 bottom = ground.point + Vector3.up * (radius + SpawnClearance);
-            Vector3 top = bottom + Vector3.up * ((halfHeight - radius) * 2f);
-            if (!Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            clearIslandFallback ??= candidate;
+            if ((candidate - deathPosition).sqrMagnitude >= MinimumDistanceFromDeath * MinimumDistanceFromDeath &&
+                !Physics.CheckSphere(candidate, MinimumDistanceFromEnemy, enemyLayers, QueryTriggerInteraction.Ignore))
             {
-                return (bottom + top) * 0.5f - capsuleCenter;
+                position = candidate;
+                return true;
             }
         }
 
-        // The authored starting point remains available if the sampled spots are blocked.
-        return startPosition;
+        // Apply the same terrain, water and clearance checks even when the NavMesh cannot provide a preferred point.
+        if (TryGroundRespawnPoint(startPosition, capsule, out position)) return true;
+        if (openingNote != null)
+        {
+            foreach (Vector3 clearing in openingNote.StartingSpots)
+            {
+                if (TryGroundRespawnPoint(clearing, capsule, out position)) return true;
+            }
+        }
+
+        if (!clearIslandFallback.HasValue) return false;
+
+        position = clearIslandFallback.Value;
+        return true;
+    }
+
+    private bool TryGroundRespawnPoint(Vector3 point, CapsuleCollider capsule, out Vector3 position)
+    {
+        position = default;
+        if (!mainIslandRespawnArea.Contains(point) ||
+            !Physics.Raycast(point + Vector3.up, Vector3.down, out RaycastHit ground, 2f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+            !ground.collider.transform.IsChildOf(respawnGround) || !mainIslandRespawnArea.Contains(ground.point) ||
+            ground.normal.y < 0.5f || LakeWater.IsBelowSurface(ground.point))
+        {
+            return false;
+        }
+
+        Vector3 scale = player.transform.lossyScale;
+        float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float halfHeight = Mathf.Max(capsule.height * Mathf.Abs(scale.y) * 0.5f, radius);
+        Vector3 bottom = ground.point + Vector3.up * (radius + SpawnClearance);
+        Vector3 top = bottom + Vector3.up * ((halfHeight - radius) * 2f);
+        if (Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            return false;
+        }
+
+        Vector3 capsuleCenter = startRotation * Vector3.Scale(capsule.center, scale);
+        position = (bottom + top) * 0.5f - capsuleCenter;
+        return true;
     }
 
     private void SetMapVisible(bool visible)
@@ -391,6 +494,12 @@ public class GameSession : MonoBehaviour
         Time.timeScale = 0f;
         Cursor.lockState = showCursor ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = showCursor;
+    }
+
+    private void SuspendPlayerInput()
+    {
+        restorePlayerInput = playerInput != null && playerInput.inputIsActive;
+        if (restorePlayerInput) playerInput.DeactivateInput();
     }
 
     private void ResumeGameplay()
@@ -426,6 +535,7 @@ public class GameSession : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (state == State.ReadingNote) StopReadingNote();
         if (screen != null && state != State.Playing)
         {
             Time.timeScale = 1f;

@@ -73,6 +73,15 @@ public sealed class LakeWater : MonoBehaviour
             activeLake.waterVolume.bounds.Contains(feet + Vector3.up * 0.06f);
     }
 
+    internal static bool IsBelowSurface(Vector3 point)
+    {
+        if (activeLake == null) return false;
+
+        Bounds water = activeLake.waterVolume.bounds;
+        return point.y <= water.max.y && point.x >= water.min.x && point.x <= water.max.x &&
+            point.z >= water.min.z && point.z <= water.max.z;
+    }
+
     internal static bool PlaySplash(GameObject owner, ref AudioSource source, bool spatial, bool heavy = false)
     {
         LakeWater lake = activeLake;

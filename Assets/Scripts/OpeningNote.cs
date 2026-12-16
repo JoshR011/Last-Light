@@ -5,11 +5,12 @@
  * Summary: Places the player at a safe starting spot and presents the story and controls on a note.
  */
 
-using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static PaperNoteView;
 using Random = UnityEngine.Random;
 
 public sealed class OpeningNote : MonoBehaviour
@@ -24,8 +25,6 @@ public sealed class OpeningNote : MonoBehaviour
 
     private const float PaperDistance = 1.75f;
     private const float GroundClearance = 0.08f;
-    private static readonly Color Ink = new Color32(42, 34, 27, 255);
-    private static readonly Color Paper = new Color32(233, 218, 185, 255);
     private static readonly (string Key, string Action)[] MovementAndCombatControls =
     {
         ("(WASD / Arrow Keys)", "Move"),
@@ -56,16 +55,15 @@ public sealed class OpeningNote : MonoBehaviour
         ("(Enter)", "Confirm Menu Selection")
     };
 
-    private Font font;
-    private GameObject overlay;
+    private PaperNoteView readingView;
     private Image fade;
-    private Image dim;
     private Text prompt;
-    private RectTransform page;
     private GameObject worldPaper;
     private Transform view;
     private PlayerMovement movement;
     private float paperPitch;
+
+    internal IReadOnlyList<Vector3> StartingSpots => startingSpots;
 
     internal void PrepareTutorial(Life player)
     {
@@ -165,7 +163,7 @@ public sealed class OpeningNote : MonoBehaviour
             equipped.gameObject.SetActive(false);
         }
 
-        yield return AnimateUnscaled(1.4f, progress => fade.color = new Color(0, 0, 0, 1f - progress));
+        yield return Animate(1.4f, progress => fade.color = new Color(0, 0, 0, 1f - progress));
         fade.gameObject.SetActive(false);
         prompt.gameObject.SetActive(true);
         while (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
@@ -174,28 +172,15 @@ public sealed class OpeningNote : MonoBehaviour
         }
 
         prompt.gameObject.SetActive(false);
-        yield return LiftPaperIntoView();
+        yield return readingView.LiftPaper(worldPaper.transform, view);
         worldPaper.SetActive(false);
         Destroy(worldPaper);
-        page.gameObject.SetActive(true);
+        yield return readingView.ShowUntilClosed();
 
-        // Check Enter while the page scales in so a quick press is still honored.
-        IEnumerator expandPage = AnimateUnscaled(0.16f,
-            progress => page.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, progress));
-        while (!WasCloseKeyPressed() && expandPage.MoveNext())
-        {
-            yield return null;
-        }
-        while (!WasCloseKeyPressed())
-        {
-            yield return null;
-        }
-
-        page.gameObject.SetActive(false);
-        yield return AnimateUnscaled(0.24f, progress =>
+        yield return Animate(0.24f, progress =>
         {
             movement.SetViewPitch(Mathf.Lerp(paperPitch, 0f, progress));
-            dim.color = new Color(0, 0, 0, 0.68f * (1f - progress));
+            readingView.SetShade(1f - progress);
         });
         if (restoreHud)
         {
@@ -205,75 +190,21 @@ public sealed class OpeningNote : MonoBehaviour
         {
             equipped.gameObject.SetActive(true);
         }
-        Destroy(overlay);
-    }
-
-    private IEnumerator LiftPaperIntoView()
-    {
-        Transform paper = worldPaper.transform;
-        Vector3 restingPosition = paper.position;
-        Quaternion restingRotation = paper.rotation;
-        Vector3 readPosition = view.position + view.forward * 0.65f;
-        Quaternion readRotation = Quaternion.LookRotation(view.forward, view.up);
-        return AnimateUnscaled(0.42f, progress =>
-        {
-            paper.SetPositionAndRotation(Vector3.Lerp(restingPosition, readPosition, progress),
-                Quaternion.Slerp(restingRotation, readRotation, progress));
-            dim.color = new Color(0, 0, 0, 0.68f * progress);
-        });
-    }
-
-    private static bool WasCloseKeyPressed()
-    {
-        Keyboard keyboard = Keyboard.current;
-        return keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
-    }
-
-    private static IEnumerator AnimateUnscaled(float durationSeconds, Action<float> applyProgress)
-    {
-        // The tutorial runs while gameplay is paused, so its animations use unscaled time.
-        for (float elapsed = 0f; elapsed < durationSeconds; elapsed += Time.unscaledDeltaTime)
-        {
-            applyProgress(Mathf.SmoothStep(0f, 1f, elapsed / durationSeconds));
-            yield return null;
-        }
-        applyProgress(1f);
+        Destroy(readingView.Root);
     }
 
     private void CreateOverlay()
     {
-        overlay = new GameObject("Opening Note Screen", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        overlay.transform.SetParent(transform, false);
-        Canvas canvas = overlay.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 120;
-        CanvasScaler scaler = overlay.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1040f, 680f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-        dim = CreateGraphic<Image>(overlay.transform, "Reading Shade", Color.clear);
-        Stretch(dim.rectTransform);
-        prompt = CreateText(overlay.transform, "Read Prompt", "(E) Read Note", 27, TextAnchor.MiddleCenter);
+        readingView = new PaperNoteView(transform, "Opening Note Screen", paperMaterial.mainTexture, "(Enter) Close Note");
+        prompt = readingView.CreateText(readingView.Root.transform, "Read Prompt", "(E) Read Note", 27, TextAnchor.MiddleCenter);
         prompt.color = new Color32(255, 150, 158, 255);
         Position(prompt.rectTransform, new Vector2(0f, -108f), new Vector2(270f, 48f));
         var shadow = prompt.gameObject.AddComponent<Shadow>();
         shadow.effectDistance = new Vector2(1.5f, -1.5f);
         prompt.gameObject.SetActive(false);
 
-        Image sheet = CreateGraphic<Image>(overlay.transform, "Paper", Paper);
-        page = sheet.rectTransform;
-        Position(page, Vector2.zero, new Vector2(940f, 624f));
-        Texture texture = paperMaterial.mainTexture;
-        if (texture != null)
-        {
-            RawImage grain = CreateGraphic<RawImage>(page, "Paper Texture", new Color(1, 1, 1, 0.28f));
-            grain.texture = texture;
-            Stretch(grain.rectTransform);
-        }
-
-        Text letter = CreateText(page, "Message", noteText, 23, TextAnchor.UpperLeft);
+        RectTransform page = readingView.Page;
+        Text letter = readingView.CreateText(page, "Message", noteText, 23, TextAnchor.UpperLeft);
         letter.resizeTextForBestFit = true;
         letter.resizeTextMinSize = 15;
         letter.resizeTextMaxSize = 23;
@@ -284,12 +215,7 @@ public sealed class OpeningNote : MonoBehaviour
         CreateControlColumn("MOVEMENT AND COMBAT", MovementAndCombatControls, -420f);
         CreateControlColumn("INTERACTION AND INVENTORY", InteractionAndInventoryControls, 8f);
 
-        Text close = CreateText(page, "Close Prompt", "(Enter) Close Note", 20, TextAnchor.MiddleCenter);
-        close.fontStyle = FontStyle.Bold;
-        Position(close.rectTransform, new Vector2(0f, -260f), new Vector2(480f, 38f));
-        page.gameObject.SetActive(false);
-
-        fade = CreateGraphic<Image>(overlay.transform, "Wake-up Fade", Color.black);
+        fade = CreateGraphic<Image>(readingView.Root.transform, "Wake-up Fade", Color.black);
         Stretch(fade.rectTransform);
     }
 
@@ -298,7 +224,8 @@ public sealed class OpeningNote : MonoBehaviour
         const float KeyWidth = 170f;
         const float ActionWidth = 242f;
         const float RowHeight = 26f;
-        Text heading = CreateText(page, "Controls Heading", title, 17, TextAnchor.MiddleLeft);
+        RectTransform page = readingView.Page;
+        Text heading = readingView.CreateText(page, "Controls Heading", title, 17, TextAnchor.MiddleLeft);
         heading.fontStyle = FontStyle.Bold;
         Position(heading.rectTransform, new Vector2(left + (KeyWidth + ActionWidth) / 2f, 96f),
             new Vector2(KeyWidth + ActionWidth, RowHeight));
@@ -306,47 +233,13 @@ public sealed class OpeningNote : MonoBehaviour
         float y = 62f;
         foreach (var control in controls)
         {
-            Text key = CreateText(page, "Control Key", control.Key, 16, TextAnchor.MiddleLeft);
+            Text key = readingView.CreateText(page, "Control Key", control.Key, 16, TextAnchor.MiddleLeft);
             key.fontStyle = FontStyle.Bold;
             Position(key.rectTransform, new Vector2(left + KeyWidth / 2f, y), new Vector2(KeyWidth, RowHeight));
-            Text action = CreateText(page, "Control Action", control.Action, 16, TextAnchor.MiddleLeft);
+            Text action = readingView.CreateText(page, "Control Action", control.Action, 16, TextAnchor.MiddleLeft);
             Position(action.rectTransform, new Vector2(left + KeyWidth + ActionWidth / 2f, y),
                 new Vector2(ActionWidth, RowHeight));
             y -= RowHeight;
         }
-    }
-
-    private Text CreateText(Transform parent, string name, string text, int size, TextAnchor alignment)
-    {
-        Text label = CreateGraphic<Text>(parent, name, Ink);
-        label.font = font;
-        label.fontSize = size;
-        label.alignment = alignment;
-        label.text = text;
-        return label;
-    }
-
-    private static T CreateGraphic<T>(Transform parent, string name, Color color) where T : Graphic
-    {
-        var item = new GameObject(name, typeof(RectTransform));
-        item.transform.SetParent(parent, false);
-        T graphic = item.AddComponent<T>();
-        graphic.color = color;
-        graphic.raycastTarget = false;
-        return graphic;
-    }
-
-    private static void Position(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 }

@@ -108,7 +108,7 @@ public class WarehouseGenerator : MonoBehaviour
             player = GameObject.FindGameObjectWithTag("Player");
         }
 
-        if (InventoryManager.PickupPressUsed)
+        if (InventoryManager.InteractPressUsed)
         {
             needsRelease = true;
         }
