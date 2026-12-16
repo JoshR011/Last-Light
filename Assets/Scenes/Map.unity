@@ -57826,7 +57826,7 @@ MonoBehaviour:
   holdSeconds: 2
   interactionOffset: {x: 0, y: 1.2, z: 0}
   interactionSurface: {fileID: 7100000000004115}
-  promptText: (E) Hold to enter the warehouse
+  promptText: (E) Hold to Enter the Warehouse
   exitsInterior: 0
   interiorScenePath: Assets/Scenes/Boss_Fight.unity
   entranceSpawnName: EntranceSpawn
@@ -727110,6 +727110,16 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 905895027382638365, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_text
+      value: 'Gems: 0/2'
+      objectReference: {fileID: 0}
+    - target: {fileID: 905895027382638365, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 1060408973051632177, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}
       propertyPath: m_AnchorMax.x
@@ -727190,6 +727200,11 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1459308071168152366, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 110
+      objectReference: {fileID: 0}
     - target: {fileID: 1463413615463830980, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}
       propertyPath: m_AnchorMax.x
@@ -727230,10 +727245,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1568429329072297264, guid: 2de928248ff0622428af1cd81fcbbea3,
+    - target: {fileID: 1578487116763110895, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 61
+      propertyPath: m_text
+      value: 'Fuse Collected: 0/1'
       objectReference: {fileID: 0}
     - target: {fileID: 2015469584075810137, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}
@@ -727794,11 +727809,31 @@ PrefabInstance:
         type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4489054706127316358, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 129
+      objectReference: {fileID: 0}
+    - target: {fileID: 4489054706127316358, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -88.5
       objectReference: {fileID: 0}
     - target: {fileID: 4535818788521385833, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
       value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4751826240390189202, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -24
+      objectReference: {fileID: 0}
+    - target: {fileID: 4751826240390189202, guid: 2de928248ff0622428af1cd81fcbbea3,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 189
       objectReference: {fileID: 0}
     - target: {fileID: 4962104416830279927, guid: 2de928248ff0622428af1cd81fcbbea3,
         type: 3}

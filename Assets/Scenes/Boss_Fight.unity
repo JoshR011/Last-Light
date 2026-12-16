@@ -3642,7 +3642,7 @@ MonoBehaviour:
   holdSeconds: 2
   interactionOffset: {x: 0, y: 1.2, z: 0}
   interactionSurface: {fileID: 714264937}
-  promptText: (E) Hold to leave the warehouse
+  promptText: (E) Hold to Leave the Warehouse
   exitsInterior: 1
   interiorScenePath: Assets/Scenes/Boss_Fight.unity
   entranceSpawnName: EntranceSpawn

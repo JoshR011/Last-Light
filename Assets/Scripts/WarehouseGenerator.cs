@@ -37,7 +37,7 @@ public class WarehouseGenerator : MonoBehaviour
     private bool needsRelease;
 
     internal float HoldProgress => HasFuse ? Mathf.Clamp01(heldSeconds / holdSeconds) : 0f;
-    internal string PromptText => HasFuse ? "(E) Hold to start generator" : "Generator needs a fuse";
+    internal string PromptText => HasFuse ? "(E) Hold to Start Generator" : "Generator Needs a Fuse";
 
     private void Awake()
     {

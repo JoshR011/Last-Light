@@ -96,6 +96,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   weaponType: 2
+  ammoDrop: {fileID: 7287547208812845803, guid: c54638d4adffd3b4fa187717fadc53f2,
+    type: 3}
 --- !u!1001 &1001000001
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -28,32 +28,32 @@ public sealed class OpeningNote : MonoBehaviour
     private static readonly Color Paper = new Color32(233, 218, 185, 255);
     private static readonly (string Key, string Action)[] MovementAndCombatControls =
     {
-        ("(WASD / Arrow keys)", "Move"),
-        ("(Mouse)", "Look around"),
+        ("(WASD / Arrow Keys)", "Move"),
+        ("(Mouse)", "Look Around"),
         ("(Space)", "Jump"),
         ("(Left Shift)", "Dash"),
-        ("(C)", "Toggle crouch"),
-        ("(Left Ctrl)", "Slide, crouch or stand"),
-        ("(Left click)", "Shoot / use selected consumable"),
+        ("(C)", "Toggle Crouch"),
+        ("(Left Ctrl)", "Slide, Crouch or Stand"),
+        ("(Left Click)", "Shoot / Use Selected Consumable"),
         ("(R)", "Reload"),
-        ("(F)", "Toggle flashlight"),
-        ("(1–6)", "Select hotbar slot"),
-        ("(P)", "Pause / resume"),
-        ("(M)", "Open / close map")
+        ("(F)", "Toggle Flashlight"),
+        ("(1–6)", "Select Hotbar Slot"),
+        ("(P)", "Pause / Resume"),
+        ("(M)", "Open / Close Map")
     };
     private static readonly (string Key, string Action)[] InteractionAndInventoryControls =
     {
-        ("(E)", "Read note / pick up loot"),
-        ("Hold (E)", "Use doors / start generator"),
-        ("Walk over fuse", "Collect generator fuse"),
-        ("(Tab)", "Open / close inventory"),
-        ("(Left click)", "Click menu or keypad buttons"),
-        ("(Left click)", "Use a hotbar consumable"),
-        ("(Left or right click)", "Equip a hotbar weapon"),
-        ("(Double left-click)", "Use an inventory consumable"),
-        ("(Left-click and drag)", "Move items between slots"),
-        ("(WASD / Arrow keys)", "Navigate menus"),
-        ("(Enter)", "Confirm menu selection")
+        ("(E)", "Read Note / Pick Up Loot"),
+        ("Hold (E)", "Use Doors / Start Generator"),
+        ("Walk over Fuse", "Collect Generator Fuse"),
+        ("(Tab)", "Open / Close Inventory"),
+        ("(Left Click)", "Click Menu or Keypad Buttons"),
+        ("(Left Click)", "Use a Hotbar Consumable"),
+        ("(Left or Right Click)", "Equip a Hotbar Weapon"),
+        ("(Double Left-Click)", "Use an Inventory Consumable"),
+        ("(Left-Click and Drag)", "Move Items Between Slots"),
+        ("(WASD / Arrow Keys)", "Navigate Menus"),
+        ("(Enter)", "Confirm Menu Selection")
     };
 
     private Font font;
@@ -255,8 +255,8 @@ public sealed class OpeningNote : MonoBehaviour
 
         dim = CreateGraphic<Image>(overlay.transform, "Reading Shade", Color.clear);
         Stretch(dim.rectTransform);
-        prompt = CreateText(overlay.transform, "Read Prompt", "(E) Read note", 27, TextAnchor.MiddleCenter);
-        prompt.color = Paper;
+        prompt = CreateText(overlay.transform, "Read Prompt", "(E) Read Note", 27, TextAnchor.MiddleCenter);
+        prompt.color = new Color32(255, 150, 158, 255);
         Position(prompt.rectTransform, new Vector2(0f, -108f), new Vector2(270f, 48f));
         var shadow = prompt.gameObject.AddComponent<Shadow>();
         shadow.effectDistance = new Vector2(1.5f, -1.5f);
@@ -284,7 +284,7 @@ public sealed class OpeningNote : MonoBehaviour
         CreateControlColumn("MOVEMENT AND COMBAT", MovementAndCombatControls, -420f);
         CreateControlColumn("INTERACTION AND INVENTORY", InteractionAndInventoryControls, 8f);
 
-        Text close = CreateText(page, "Close Prompt", "(Enter) Close note", 20, TextAnchor.MiddleCenter);
+        Text close = CreateText(page, "Close Prompt", "(Enter) Close Note", 20, TextAnchor.MiddleCenter);
         close.fontStyle = FontStyle.Bold;
         Position(close.rectTransform, new Vector2(0f, -260f), new Vector2(480f, 38f));
         page.gameObject.SetActive(false);

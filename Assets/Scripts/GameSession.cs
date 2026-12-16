@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-20)]
 public class GameSession : MonoBehaviour
 {
-    private enum State { Menu, Playing, ViewingMap, Paused, Dead, Won, Transitioning }
+    private enum State { Playing, ViewingMap, Paused, Dead, Won, Transitioning }
 
     [Header("Player and Lives")]
     [SerializeField, Min(1)] private int startingLives = 3;
@@ -27,6 +27,7 @@ public class GameSession : MonoBehaviour
     [SerializeField] private GameObject[] openingZombieRoots;
     [SerializeField, Min(0f)] private float openingGraceSeconds = 10f;
 
+    private const string MenuScenePath = "Assets/Scenes/Menu.unity";
     private const int SpawnAttempts = 64;
     private const float SpawnClearance = 0.08f;
     private const float MinimumDistanceFromDeath = 5f;
@@ -34,7 +35,7 @@ public class GameSession : MonoBehaviour
     internal const int RequiredGems = 2;
 
     private readonly HashSet<GemColor> collectedGems = new HashSet<GemColor>();
-    private State state;
+    private State state = State.Transitioning;
     private int livesRemaining;
     private DockHouseTravel travel;
     private PlayerInput playerInput;
@@ -72,6 +73,7 @@ public class GameSession : MonoBehaviour
 
     private void Start()
     {
+        livesRemaining = Mathf.Max(1, startingLives);
         player.gameObject.SetActive(false);
         if (openingNote != null)
         {
@@ -84,8 +86,8 @@ public class GameSession : MonoBehaviour
                 }
             }
         }
-        screen.ShowMenu();
-        PauseGameplay();
+        PauseGameplay(showCursor: false);
+        StartCoroutine(BeginRun());
     }
 
     private void Update()
@@ -218,18 +220,13 @@ public class GameSession : MonoBehaviour
     private void HandlePrimaryMenuAction()
     {
         bool canRespawn = state == State.Dead && livesRemaining > 0;
-        bool newGame = state == State.Menu;
-        if (newGame)
-        {
-            livesRemaining = Mathf.Max(1, startingLives);
-        }
-        else if (state != State.Paused && !canRespawn)
+        if (state != State.Paused && !canRespawn)
         {
             return;
         }
 
         BeginTransition();
-        StartCoroutine(canRespawn ? Respawn() : BeginGameplay(newGame));
+        StartCoroutine(canRespawn ? Respawn() : ResumeAfterMenu());
     }
 
     private void Restart()
@@ -241,7 +238,7 @@ public class GameSession : MonoBehaviour
 
         BeginTransition();
         StopDeathCue();
-        SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
+        SceneManager.LoadSceneAsync(MenuScenePath, LoadSceneMode.Single);
     }
 
     private void BeginTransition()
@@ -254,11 +251,18 @@ public class GameSession : MonoBehaviour
         screen.DisableActions();
     }
 
-    private IEnumerator BeginGameplay(bool newGame)
+    private IEnumerator ResumeAfterMenu()
     {
         // Let the UI click finish before enabling the player's fire input.
         yield return null;
-        if (newGame && openingNote != null)
+        ResumeGameplay();
+    }
+
+    private IEnumerator BeginRun()
+    {
+        // Give the rest of the map a frame to initialize before placing the opening note.
+        yield return null;
+        if (openingNote != null)
         {
             Physics.SyncTransforms();
             openingNote.PrepareTutorial(player);
@@ -269,15 +273,13 @@ public class GameSession : MonoBehaviour
             {
                 playerInput.DeactivateInput();
             }
-            screen.Hide();
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
             yield return openingNote.ShowTutorial();
-            ResumeGameplay();
-            StartCoroutine(RestoreZombiesAfterOpening());
-            yield break;
         }
         ResumeGameplay();
+        if (suspendedZombies.Count > 0)
+        {
+            StartCoroutine(RestoreZombiesAfterOpening());
+        }
     }
 
     private IEnumerator RestoreZombiesAfterOpening()
@@ -433,7 +435,7 @@ public class GameSession : MonoBehaviour
 
     private void Quit()
     {
-        if (state != State.Menu && state != State.Paused && state != State.Dead && state != State.Won)
+        if (state != State.Paused && state != State.Dead && state != State.Won)
         {
             return;
         }

@@ -11,8 +11,15 @@ public class WeaponPickup : WorldPickup
 {
     [Header("Weapon Pickup")]
     public WeaponType weaponType;
+    [SerializeField] private AmmoPickup ammoDrop;
 
-    internal override string DisplayName => weaponType switch
+    internal AmmoPickup AmmoDrop => ammoDrop;
+
+    internal override string DisplayName => ammoDrop != null && InventoryManager.PlayerOwnsWeapon(weaponType)
+        ? ammoDrop.DisplayName
+        : WeaponName;
+
+    private string WeaponName => weaponType switch
     {
         WeaponType.Pistol => "Pistol",
         WeaponType.AssaultRifle => "AR",
@@ -20,5 +27,14 @@ public class WeaponPickup : WorldPickup
         _ => "Weapon"
     };
 
-    protected override bool StoreIn(InventoryManager inventory) => inventory.TryCollectWeapon(weaponType);
+    protected override bool StoreIn(InventoryManager inventory)
+    {
+        // A crate might have dropped this weapon before the player picked up another copy.
+        if (inventory.OwnsWeapon(weaponType))
+        {
+            return ammoDrop != null && inventory.TryCollectAmmo(weaponType, ammoDrop.Rounds);
+        }
+
+        return inventory.TryCollectWeapon(weaponType);
+    }
 }

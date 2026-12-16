@@ -5,6 +5,7 @@
  * Summary: Controls the flashlight beam, battery charge, and fog settings.
  */
 
+using NavKeypad;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
@@ -45,6 +46,9 @@ public class FlashlightController : MonoBehaviour
     [Min(0.001f)]
     public float beamStartRadius = 0.015f;
 
+    private const float KeypadExposureDistance = 3f;
+    private const float ExposureRecoverySpeed = 8f;
+
     public bool IsOn { get; private set; }
     public float Charge { get; private set; } = 1f;
     public Camera ViewCamera => viewCamera;
@@ -58,6 +62,8 @@ public class FlashlightController : MonoBehaviour
     internal float SceneFogEnd { get; private set; }
 
     private MaterialPropertyBlock bulbProperties;
+    private float normalBeamIntensity;
+    private int beamObstructionLayers;
 
     private void Awake()
     {
@@ -66,6 +72,8 @@ public class FlashlightController : MonoBehaviour
         {
             viewCamera = GetComponentInParent<Camera>();
         }
+        if (beamLight != null) normalBeamIntensity = beamLight.intensity;
+        beamObstructionLayers = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Player", "PlayerWorldModel", "Weapon", "PlayerBullet");
         // Change this flashlight's bulb glow without editing the material shared by prefab instances.
         bulbProperties = new MaterialPropertyBlock();
         UpdateBeamAim();
@@ -81,6 +89,7 @@ public class FlashlightController : MonoBehaviour
     {
         // Aim the beam with the camera while the flashlight housing follows its mount.
         UpdateBeamAim();
+        UpdateKeypadExposure();
     }
 
     private void Update()
@@ -109,6 +118,32 @@ public class FlashlightController : MonoBehaviour
             // Rotate the light at the lens without rotating the flashlight housing.
             beamLight.transform.rotation = Quaternion.LookRotation(direction, ViewCamera.transform.up);
         }
+    }
+
+    private void UpdateKeypadExposure()
+    {
+        if (!IsOn || ViewCamera == null || beamLight == null) return;
+
+        Transform view = ViewCamera.transform;
+        Transform beam = beamLight.transform;
+        float distance = Mathf.Min(DistanceToKeypad(view), DistanceToKeypad(beam));
+        float scale = Mathf.Clamp01(distance / KeypadExposureDistance);
+        // Compensate for the spotlight's inverse-square falloff so a nearby keypad stays readable.
+        float targetIntensity = normalBeamIntensity * scale * scale;
+        float recoveringIntensity = Mathf.MoveTowards(beamLight.intensity, targetIntensity,
+            normalBeamIntensity * ExposureRecoverySpeed * Time.unscaledDeltaTime);
+        beamLight.intensity = Mathf.Min(targetIntensity, recoveringIntensity);
+    }
+
+    private float DistanceToKeypad(Transform source)
+    {
+        if (Physics.Raycast(source.position, source.forward, out RaycastHit hit, KeypadExposureDistance,
+            beamObstructionLayers, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<Keypad>() != null)
+        {
+            return Vector3.Distance(beamLight.transform.position, hit.point);
+        }
+
+        return KeypadExposureDistance;
     }
 
     // PlayerInput broadcasts this action to children through the new Input System.

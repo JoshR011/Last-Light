@@ -25,7 +25,7 @@ public class DockHouseTravel : MonoBehaviour
     internal bool IsInBossRoom => IsInside && interiorScene.path == BossScenePath;
     internal Transform BossRespawnPoint => IsInBossRoom ? interiorSpawn : null;
     internal string ExitBlockReason => IsInBossRoom && (gameSession == null || !gameSession.BossDefeated)
-        ? "Defeat the boss to leave"
+        ? "Defeat the Boss to Leave"
         : null;
 
     private Coroutine doorSoundSequence;
@@ -54,7 +54,7 @@ public class DockHouseTravel : MonoBehaviour
     {
         if (scenePath != BossScenePath || (gameSession != null && gameSession.HasBothGems)) return null;
 
-        return $"Requires both gems ({gameSession?.GemCount ?? 0}/{GameSession.RequiredGems})";
+        return $"Requires Both Gems ({gameSession?.GemCount ?? 0}/{GameSession.RequiredGems})";
     }
 
     public void TryEnter(string scenePath, string spawnName)

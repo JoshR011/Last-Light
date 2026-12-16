@@ -5,6 +5,7 @@
  * Summary: Blends held weapon poses and aligns projectiles with the first-person view.
  */
 
+using NavKeypad;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -51,7 +52,7 @@ public class FirstPersonWeapon : MonoBehaviour
     {
         get
         {
-            if (InventoryManager.IsInventoryOpen || (ammo != null && ammo.IsReloading)) return false;
+            if (InventoryManager.IsInventoryOpen || KeypadInteractionFPV.ConsumingClick || (ammo != null && ammo.IsReloading)) return false;
             if (Time.time < holdAimUntil) return true;
             if (Mouse.current == null || ammo == null || !ammo.HasRoundReady) return false;
 

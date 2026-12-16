@@ -6,75 +6,88 @@
  */
 
 using UnityEngine;
-using UnityEngine.UIElements;
+using UnityEngine.UI;
 
-[RequireComponent(typeof(UIDocument))]
 public class DoorInteractionPrompt : MonoBehaviour
 {
-    private UIDocument document;
-    private VisualElement documentRoot;
-    private VisualElement prompt;
-    private VisualElement holdProgressFill;
-    private Label promptLabel;
+    [SerializeField] private Text textPrompt;
+    [SerializeField] private Text holdPrompt;
+    [SerializeField] private RectTransform holdProgressFill;
+
+    private GameObject textBox;
+    private GameObject holdBox;
+    private GameObject player;
 
     private void Awake()
     {
-        document = GetComponent<UIDocument>();
+        textBox = textPrompt.transform.parent.gameObject;
+        holdBox = holdPrompt.transform.parent.gameObject;
+        Hide();
+    }
+
+    internal void BindPlayer(GameObject owner)
+    {
+        player = owner;
     }
 
     private void OnDisable()
     {
-        if (prompt != null)
-        {
-            prompt.style.display = DisplayStyle.None;
-        }
+        Hide();
     }
 
     private void LateUpdate()
     {
-        // A UIDocument can rebuild its visual tree while this component is still enabled.
-        VisualElement root = document.rootVisualElement;
-        if (root != documentRoot)
+        if (player == null || !player.activeInHierarchy || Time.timeScale <= 0f || InventoryManager.IsInventoryOpen)
         {
-            documentRoot = root;
-            prompt = root?.Q<VisualElement>("door-prompt");
-            holdProgressFill = root?.Q<VisualElement>("door-fill");
-            promptLabel = root?.Q<Label>("door-label");
-            if (root != null)
-            {
-                root.pickingMode = PickingMode.Ignore;
-            }
-        }
-
-        if (prompt == null || holdProgressFill == null || promptLabel == null)
-        {
+            Hide();
             return;
         }
 
         WorldPickup pickup = InventoryManager.NearbyPickup;
         if (pickup != null && pickup.isActiveAndEnabled)
         {
-            promptLabel.text = $"(E) Pick up {pickup.DisplayName}";
-            holdProgressFill.parent.style.display = DisplayStyle.None;
-            prompt.style.display = DisplayStyle.Flex;
+            Show($"(E) Pick Up {pickup.DisplayName}");
             return;
         }
 
         // Read after the door has processed this frame's E input.
-        HoldDoorInteraction door = HoldDoorInteraction.GetClosestAvailable(gameObject);
-        WarehouseGenerator generator = door == null ? WarehouseGenerator.GetClosestAvailable(gameObject) : null;
+        HoldDoorInteraction door = HoldDoorInteraction.GetClosestAvailable(player);
+        WarehouseGenerator generator = door == null ? WarehouseGenerator.GetClosestAvailable(player) : null;
         if (door == null && generator == null)
         {
-            prompt.style.display = DisplayStyle.None;
+            Hide();
             return;
         }
 
-        string blockReason = door != null ? door.GetBlockReason(gameObject) : null;
-        promptLabel.text = blockReason ?? (door != null ? door.PromptText : generator.PromptText);
-        holdProgressFill.parent.style.display = blockReason == null ? DisplayStyle.Flex : DisplayStyle.None;
-        float progress = door != null ? door.HoldProgress : generator.HoldProgress;
-        holdProgressFill.style.width = Length.Percent(progress * 100f);
-        prompt.style.display = DisplayStyle.Flex;
+        if (door != null)
+        {
+            string blockReason = door.GetBlockReason(player);
+            Show(blockReason ?? door.PromptText, blockReason == null ? door.HoldProgress : null);
+            return;
+        }
+
+        Show(generator.PromptText, WarehouseGenerator.HasFuse ? generator.HoldProgress : null);
     }
 
+    private void Show(string message, float? holdProgress = null)
+    {
+        if (holdProgress.HasValue)
+        {
+            holdPrompt.text = message;
+            holdProgressFill.anchorMax = new Vector2(holdProgress.Value, 1f);
+        }
+        else
+        {
+            textPrompt.text = message;
+        }
+
+        textBox.SetActive(!holdProgress.HasValue);
+        holdBox.SetActive(holdProgress.HasValue);
+    }
+
+    private void Hide()
+    {
+        textBox.SetActive(false);
+        holdBox.SetActive(false);
+    }
 }

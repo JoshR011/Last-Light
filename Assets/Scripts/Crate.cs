@@ -55,12 +55,26 @@ public class Crate : MonoBehaviour
         Vector3 position = crateCollider != null ? crateCollider.bounds.center : transform.position;
         SpawnExplosion(position);
         if (breakSound != null) AudioSource.PlayClipAtPoint(breakSound, position);
-        DropPickup(weaponDrops, position);
+        DropWeaponLoot(position);
         DropPickup(consumableDrops, position + Vector3.right * 0.4f);
         ResolvePuzzle(position);
 
         // Remove the broken crate so it cannot obstruct the player or produce more hints.
         Destroy(gameObject);
+    }
+
+    private void DropWeaponLoot(Vector3 position)
+    {
+        if (weaponDrops == null || weaponDrops.Length == 0) return;
+
+        WeaponPickup weapon = weaponDrops[Random.Range(0, weaponDrops.Length)];
+        if (weapon == null) return;
+
+        WorldPickup loot = InventoryManager.PlayerOwnsWeapon(weapon.weaponType) ? weapon.AmmoDrop : weapon;
+        if (loot != null)
+        {
+            DropPickup(loot.gameObject, position);
+        }
     }
 
     private void ResolvePuzzle(Vector3 position)

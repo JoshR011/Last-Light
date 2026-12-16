@@ -11,7 +11,7 @@ PrefabInstance:
     - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
         type: 3}
       propertyPath: weaponDrops.Array.size
-      value: 2
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
         type: 3}
@@ -23,6 +23,12 @@ PrefabInstance:
       propertyPath: weaponDrops.Array.data[1]
       value:
       objectReference: {fileID: 114000, guid: 15dcb17e42bd4b67b9eb576720851dd8, type: 3}
+    - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
+        type: 3}
+      propertyPath: 'weaponDrops.Array.data[2]'
+      value:
+      objectReference: {fileID: 6821187817259425803, guid: 39109c4a0c5e9c140bf1b3a74997bbfa,
+        type: 3}
     - target: {fileID: 4938958448726866007, guid: cd31e0a9be71ecd45aa378cd6f7a4383,
         type: 3}
       propertyPath: consumableDrops.Array.size

@@ -106,7 +106,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        showViewArms = inventory.EquippedFirstPersonWeapon != null;
+        showViewArms = inventory.EquippedFirstPersonWeapon != null || inventory.EquippedConsumable != null;
         if (!showViewArms) return;
 
         PositionForearm(viewLeftElbow, leftElbow, leftHand, LeftForearm);

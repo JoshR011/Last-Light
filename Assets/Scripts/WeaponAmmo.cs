@@ -6,6 +6,7 @@
  */
 
 using System.Collections;
+using NavKeypad;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -46,7 +47,7 @@ public class WeaponAmmo : MonoBehaviour
         ? Mathf.Clamp01((Time.time - reloadStartTime) / reloadDuration)
         : 0f;
 
-    internal bool HasRoundReady => Time.timeScale > 0f && !isReloading && roundsInMagazine > 0;
+    internal bool HasRoundReady => Time.timeScale > 0f && !KeypadInteractionFPV.ConsumingClick && !isReloading && roundsInMagazine > 0;
 
     private void Awake()
     {

@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using MyIndieGames.FantasticUI;
+using NavKeypad;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -36,9 +37,13 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private Sprite batteryIcon;
     [SerializeField] private Sprite healingPotionIcon;
 
+    [Header("Held Consumables")]
+    [SerializeField] private FirstPersonConsumable batteryView;
+    [SerializeField] private FirstPersonConsumable healingPotionView;
+
     private static InventoryManager instance;
     private readonly Dictionary<WeaponType, FantasticItem> weaponItems = new Dictionary<WeaponType, FantasticItem>();
-    private readonly Dictionary<FantasticItem, GameObject> weaponModels = new Dictionary<FantasticItem, GameObject>();
+    private readonly Dictionary<FantasticItem, GameObject> heldModels = new Dictionary<FantasticItem, GameObject>();
     private readonly Dictionary<float, FantasticItem> healingPotions = new Dictionary<float, FantasticItem>();
     private readonly Dictionary<FantasticItem, Func<bool>> consumableEffects = new Dictionary<FantasticItem, Func<bool>>();
     private FantasticItem battery;
@@ -52,7 +57,7 @@ public class InventoryManager : MonoBehaviour
     private DockHouseTravel travel;
     private GameSession gameSession;
     private int displayedDashTenths;
-    private GameObject equippedWeapon;
+    private GameObject equippedItem;
     private WeaponAmmo equippedAmmo;
     private int selectedSlotIndex = -1;
     private bool hotbarChanged;
@@ -66,6 +71,7 @@ public class InventoryManager : MonoBehaviour
     internal static WorldPickup NearbyPickup { get; private set; }
     internal static bool PickupPressUsed { get; private set; }
     internal FirstPersonWeapon EquippedFirstPersonWeapon { get; private set; }
+    internal FirstPersonConsumable EquippedConsumable { get; private set; }
 
     private void Awake()
     {
@@ -110,12 +116,32 @@ public class InventoryManager : MonoBehaviour
         weapon.SetActive(false);
         FantasticItem item = CreateItem(displayName, description, icon, FantasticItemCategory.Weapon);
         weaponItems.Add(type, item);
-        weaponModels.Add(item, weapon);
+        heldModels.Add(item, weapon);
     }
 
     public bool TryCollectWeapon(WeaponType weaponType)
     {
-        return weaponItems.TryGetValue(weaponType, out FantasticItem item) && TryStoreItem(item);
+        return weaponItems.TryGetValue(weaponType, out FantasticItem item) && !HasWeaponItem(item) && TryStoreItem(item);
+    }
+
+    internal static bool PlayerOwnsWeapon(WeaponType weaponType) => instance != null && instance.OwnsWeapon(weaponType);
+
+    internal bool OwnsWeapon(WeaponType weaponType) =>
+        weaponItems.TryGetValue(weaponType, out FantasticItem item) && HasWeaponItem(item);
+
+    private bool HasWeaponItem(FantasticItem item) =>
+        hud != null && (hud.hotbar.CountOf(item) > 0 || hud.bag.CountOf(item) > 0);
+
+    internal bool TryCollectAmmo(WeaponType weaponType, int rounds)
+    {
+        if (rounds <= 0 || !weaponItems.TryGetValue(weaponType, out FantasticItem item) || !HasWeaponItem(item) ||
+            !heldModels[item].TryGetComponent(out WeaponAmmo ammo))
+        {
+            return false;
+        }
+
+        ammo.AddReserveAmmo(rounds);
+        return true;
     }
 
     internal bool TryCollectGem(GemColor color) => gameSession != null && gameSession.TryCollectGem(playerLife, color);
@@ -124,7 +150,7 @@ public class InventoryManager : MonoBehaviour
     {
         if (battery == null)
         {
-            battery = RegisterConsumable("Battery", "Fully recharges the flashlight.", batteryIcon,
+            battery = RegisterConsumable("Battery", "Fully recharges the flashlight.", batteryIcon, batteryView,
                 () => flashlight != null && flashlight.TryRecharge());
         }
 
@@ -137,7 +163,7 @@ public class InventoryManager : MonoBehaviour
 
         if (!healingPotions.TryGetValue(amount, out FantasticItem potion))
         {
-            potion = RegisterConsumable("Healing Potion", $"Restores up to {amount:0.##} health.", healingPotionIcon,
+            potion = RegisterConsumable("Healing Potion", $"Restores up to {amount:0.##} health.", healingPotionIcon, healingPotionView,
                 () => TryHeal(amount));
             healingPotions.Add(amount, potion);
         }
@@ -147,11 +173,16 @@ public class InventoryManager : MonoBehaviour
 
     private bool TryStoreItem(FantasticItem item) => hud != null && (hud.hotbar.Add(item) == 0 || hud.bag.Add(item) == 0);
 
-    private FantasticItem RegisterConsumable(string displayName, string description, Sprite icon, Func<bool> effect)
+    private FantasticItem RegisterConsumable(string displayName, string description, Sprite icon,
+        FirstPersonConsumable heldView, Func<bool> effect)
     {
         FantasticItem item = CreateItem(displayName, description, icon, FantasticItemCategory.Consumable);
         item.MaxStack = 10;
         consumableEffects.Add(item, effect);
+        if (heldView != null)
+        {
+            heldModels.Add(item, heldView.gameObject);
+        }
         return item;
     }
 
@@ -203,7 +234,7 @@ public class InventoryManager : MonoBehaviour
         hud.selectedFrame.transform.SetParent(hud.hotbar.Slots[slotIndex].transform, false);
         hud.selectedFrame.transform.SetAsLastSibling();
         hud.selectedFrame.enabled = true;
-        UpdateEquippedWeapon();
+        UpdateHeldItem();
     }
 
     private void LateUpdate()
@@ -222,7 +253,7 @@ public class InventoryManager : MonoBehaviour
         {
             // FantasticSlot changes both slots during a swap. Equip once the swap is complete.
             hotbarChanged = false;
-            UpdateEquippedWeapon();
+            UpdateHeldItem();
         }
     }
 
@@ -248,31 +279,31 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
-    private void UpdateEquippedWeapon()
+    private void UpdateHeldItem()
     {
         FantasticItem item = selectedSlotIndex >= 0 ? hud.hotbar.Slots[selectedSlotIndex].Item : null;
-        GameObject weapon = null;
+        GameObject model = null;
         if (item != null)
         {
-            weaponModels.TryGetValue(item, out weapon);
+            heldModels.TryGetValue(item, out model);
         }
-        if (weapon == equippedWeapon)
+        if (model == equippedItem)
         {
             return;
         }
 
-        if (equippedWeapon != null)
+        if (equippedItem != null)
         {
-            equippedWeapon.SetActive(false);
+            equippedItem.SetActive(false);
         }
-        equippedWeapon = weapon;
-        EquippedFirstPersonWeapon = equippedWeapon != null ? equippedWeapon.GetComponent<FirstPersonWeapon>() : null;
-        if (equippedWeapon != null)
+        equippedItem = model;
+        EquippedFirstPersonWeapon = model != null ? model.GetComponent<FirstPersonWeapon>() : null;
+        EquippedConsumable = model != null ? model.GetComponent<FirstPersonConsumable>() : null;
+        equippedAmmo = model != null ? model.GetComponent<WeaponAmmo>() : null;
+        if (model != null)
         {
-            equippedWeapon.SetActive(true);
+            model.SetActive(true);
         }
-
-        equippedAmmo = equippedWeapon != null ? equippedWeapon.GetComponent<WeaponAmmo>() : null;
     }
 
     private void Update()
@@ -299,7 +330,8 @@ public class InventoryManager : MonoBehaviour
             NearbyPickup.TryCollect(this);
         }
 
-        if (selectedSlotIndex >= 0 && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (selectedSlotIndex >= 0 && !KeypadInteractionFPV.ConsumingClick &&
+            Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             UseConsumable(hud.hotbar.Slots[selectedSlotIndex]);
         }
@@ -442,7 +474,7 @@ public class InventoryManager : MonoBehaviour
         travel = player.GetComponent<DockHouseTravel>();
         gameSession = FindFirstObjectByType<GameSession>();
         flashlight = player.GetComponentInChildren<FlashlightController>(true);
-        hud.BindCompass(player);
+        hud.BindPlayer(player);
         hud.BindFlashlight(flashlight);
         hud.BindSession(gameSession);
         if (playerLife != null)
@@ -472,7 +504,10 @@ public class InventoryManager : MonoBehaviour
             });
             slot.OnUse.AddListener(usedSlot =>
             {
-                if (weaponModels.ContainsKey(usedSlot.Item)) SelectInventorySlot(slotIndex);
+                if (usedSlot.Item?.Category == FantasticItemCategory.Weapon && heldModels.ContainsKey(usedSlot.Item))
+                {
+                    SelectInventorySlot(slotIndex);
+                }
             });
         }
         foreach (FantasticSlot slot in hud.bag.Slots)

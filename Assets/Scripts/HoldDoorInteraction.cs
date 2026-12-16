@@ -35,7 +35,7 @@ public class HoldDoorInteraction : MonoBehaviour
 
     internal float HoldProgress => Mathf.Clamp01(heldSeconds / Mathf.Max(0.01f, holdSeconds));
     internal string PromptText => string.IsNullOrWhiteSpace(promptText)
-        ? (exitsInterior ? "(E) Hold to exit" : "(E) Hold to open")
+        ? (exitsInterior ? "(E) Hold to Exit" : "(E) Hold to Open")
         : promptText;
 
     internal string GetBlockReason(GameObject visitor)

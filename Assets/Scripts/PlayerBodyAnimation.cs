@@ -84,7 +84,8 @@ public class PlayerBodyAnimation : MonoBehaviour
             animator.SetFloat(ReloadProgress, progress);
             animator.SetLayerWeight(reloadLayer, ReloadWeight);
         }
-        if (gripShapeIndex >= 0) armsMesh.SetBlendShapeWeight(gripShapeIndex, weapon != null ? 100f : 0f);
+        bool holdingItem = weapon != null || inventory.EquippedConsumable != null;
+        if (gripShapeIndex >= 0) armsMesh.SetBlendShapeWeight(gripShapeIndex, holdingItem ? 100f : 0f);
         crouchWeight = Mathf.MoveTowards(crouchWeight, stance.IsCrouching ? 1f : 0f, CrouchBlendSpeed * Time.deltaTime);
     }
 
@@ -136,19 +137,24 @@ public class PlayerBodyAnimation : MonoBehaviour
             neckFlashlight.transform.localPosition = standingFlashlightPosition - Vector3.up * (crouchDrop * crouchWeight);
         }
 
-        // Bring the weapon closer in crouch and at steep angles so both wrists can stay on its grips.
+        // Bring items closer when crouching or looking at a steep angle so the wrists can reach their grips.
         float lookUp = Mathf.InverseLerp(0.25f, 1f, view.forward.y);
         float lookDown = Mathf.InverseLerp(0.45f, 1f, -view.forward.y);
         Vector3 offset = new Vector3(-0.035f * crouchWeight - 0.012f * lookUp,
             0.10f * crouchWeight + 0.14f * lookUp - 0.01f * lookDown,
             -0.17f * crouchWeight - 0.13f * lookUp + 0.08f * lookDown);
         FirstPersonWeapon weapon = inventory.EquippedFirstPersonWeapon;
+        FirstPersonConsumable consumable = inventory.EquippedConsumable;
         if (weapon != null)
         {
             weapon.HoldOffset = offset;
             weapon.ApplyPose(aimWeight);
         }
-        PlaceHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, weapon != null ? weapon.Grip : null);
+        else if (consumable != null)
+        {
+            consumable.ApplyPose(view, offset * 0.6f);
+        }
+        PlaceHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, weapon != null ? weapon.Grip : consumable?.Grip);
         PlaceHand(AvatarIKGoal.LeftHand, AvatarIKHint.LeftElbow, weapon != null ? weapon.SupportGrip : null);
     }
 

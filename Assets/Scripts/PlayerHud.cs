@@ -8,6 +8,7 @@
 using MyIndieGames.FantasticUI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Canvas), typeof(GraphicRaycaster))]
@@ -23,6 +24,9 @@ public class PlayerHud : MonoBehaviour
     [Header("Map")]
     [SerializeField] private GameObject mapPanel;
 
+    [Header("Interaction")]
+    [SerializeField] private DoorInteractionPrompt interactionPrompt;
+
     [Header("Health and Dash")]
     [SerializeField] internal FantasticBar healthBar;
     [SerializeField] internal TMP_Text dashCooldown;
@@ -36,7 +40,8 @@ public class PlayerHud : MonoBehaviour
     [SerializeField] private TMP_Text flashlightChargePercent;
 
     [Header("Quest Items")]
-    [SerializeField] private GameObject gemDisplay;
+    [FormerlySerializedAs("gemDisplay")]
+    [SerializeField] private GameObject questCounters;
     [SerializeField] private TMP_Text gemCounter;
     [SerializeField] private TMP_Text fuseCounter;
 
@@ -69,9 +74,13 @@ public class PlayerHud : MonoBehaviour
         mapPanel.SetActive(visible);
     }
 
-    internal void BindCompass(Transform heading)
+    internal void BindPlayer(Transform player)
     {
-        compassHeading = heading;
+        compassHeading = player;
+        if (interactionPrompt != null)
+        {
+            interactionPrompt.BindPlayer(player.gameObject);
+        }
         UpdateCompass();
     }
 
@@ -88,7 +97,7 @@ public class PlayerHud : MonoBehaviour
         gameSession = session;
         displayedGemCount = -1;
         displayedFuseCollected = null;
-        if (gemDisplay != null) gemDisplay.SetActive(gameSession != null);
+        if (questCounters != null) questCounters.SetActive(gameSession != null);
         UpdateQuestCounters();
     }
 
@@ -123,14 +132,14 @@ public class PlayerHud : MonoBehaviour
         if (gemCounter != null && displayedGemCount != gameSession.GemCount)
         {
             displayedGemCount = gameSession.GemCount;
-            gemCounter.SetText("Gems {0}/{1}", displayedGemCount, GameSession.RequiredGems);
+            gemCounter.SetText("Gems: {0}/{1}", displayedGemCount, GameSession.RequiredGems);
         }
 
         bool fuseCollected = WarehouseGenerator.HasFuse;
         if (fuseCounter != null && displayedFuseCollected != fuseCollected)
         {
             displayedFuseCollected = fuseCollected;
-            fuseCounter.SetText("Fuse collected: {0}/1", fuseCollected ? 1 : 0);
+            fuseCounter.SetText("Fuse Collected: {0}/1", fuseCollected ? 1 : 0);
         }
     }
 

@@ -2,7 +2,7 @@
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-06
  * Date Last Updated: 2026-12-07
- * Summary: Builds and shows the title, pause, death, and victory menus.
+ * Summary: Builds and shows the pause, death, and victory menus.
  */
 
 using UnityEngine;
@@ -40,7 +40,7 @@ internal sealed class SessionScreen
             events.transform.SetParent(owner, false);
         }
 
-        backdropCamera = new GameObject("Menu Camera", typeof(Camera), typeof(AudioListener));
+        backdropCamera = new GameObject("Session Backdrop Camera", typeof(Camera), typeof(AudioListener));
         backdropCamera.transform.SetParent(owner, false);
         Camera camera = backdropCamera.GetComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
@@ -62,7 +62,7 @@ internal sealed class SessionScreen
 
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         title = CreateText(panel.transform, "Title", "", 64);
-        primary = CreateButton("Play", continueAction);
+        primary = CreateButton("Resume", continueAction);
         primaryLabel = primary.GetComponentInChildren<Text>();
         restart = CreateButton("Restart", restartAction);
         quit = CreateButton("Quit");
@@ -91,27 +91,22 @@ internal sealed class SessionScreen
         panel.SetActive(false);
     }
 
-    internal void ShowMenu()
-    {
-        Show("Last Light", Foreground, "Play", false);
-    }
-
     internal void ShowDeath(bool canRespawn)
     {
-        Show("You Died", DeathTitle, canRespawn ? "Respawn" : null, true);
+        Show("You Died", DeathTitle, canRespawn ? "Respawn" : null);
     }
 
     internal void ShowPause(int? sensitivityPercent)
     {
-        Show("Paused", Foreground, "Resume", true, true, sensitivityPercent);
+        Show("Paused", Foreground, "Resume", true, sensitivityPercent);
     }
 
     internal void ShowVictory()
     {
-        Show("You Win", Foreground, null, true);
+        Show("You Win", Foreground, null);
     }
 
-    private void Show(string heading, Color color, string action, bool showRestart, bool showWorld = false,
+    private void Show(string heading, Color color, string action, bool showWorld = false,
         int? sensitivityPercent = null)
     {
         title.text = heading;
@@ -130,14 +125,13 @@ internal sealed class SessionScreen
         primaryLabel.text = action;
         bool showPrimary = action != null;
         primary.gameObject.SetActive(showPrimary);
-        restart.gameObject.SetActive(showRestart);
         primary.interactable = true;
         restart.interactable = true;
         quit.interactable = true;
 
         float restartY = showPrimary ? -68f : 0f;
         ((RectTransform)restart.transform).anchoredPosition = new Vector2(0f, restartY);
-        ((RectTransform)quit.transform).anchoredPosition = new Vector2(0f, showRestart ? restartY - 68f : -68f);
+        ((RectTransform)quit.transform).anchoredPosition = new Vector2(0f, restartY - 68f);
         shade.color = showWorld ? PauseBackground : Background;
         backdropCamera.SetActive(!showWorld);
         panel.SetActive(true);
