@@ -923,7 +923,7 @@ Open `Assets/Scenes/Map.unity`, enter Play Mode, and select **Play** on the titl
 
 Press M to open a top-down map of the outdoor area. The map shows landmarks such as the warehouse, farm, docks, and parkour route. Four marked search areas guide the player toward the paper clues for the warehouse keypad. `GameSession.cs` pauses gameplay while the map is open. Press M again to close it and resume.
 
-<img src="REPLACE_WITH_WORLD_MAP_IMAGE_URL" alt="Placeholder for the in-game map showing the four clue search areas" width="650" />
+<img src="https://i.ibb.co/WWwPpzgS/image.png" alt="Placeholder for the in-game map showing the four clue search areas" width="650" />
 
 **Story Notes**
 
@@ -931,7 +931,7 @@ We added a paper note to each of the four dock houses, the farmhouse, and the ba
 
 Look at a nearby note and press E to lift it into view. Gameplay pauses while the note is open. Press Enter or Esc to close it. The paper material limits how brightly the flashlight can illuminate the page so the words stay readable in the world.
 
-<img src="REPLACE_WITH_STORY_NOTE_IMAGE_URL" alt="Placeholder for a story note opened in one of the house interiors" width="650" />
+<img src="https://i.ibb.co/1GV01hd4/image.png" alt="Placeholder for a story note opened in one of the house interiors" width="650" />
 
 **Ammunition System**
 
@@ -939,13 +939,13 @@ Look at a nearby note and press E to lift it into view. Gameplay pauses while th
 
 When a crate rolls a weapon the player already owns, it drops the matching ammunition. Press E near the pickup to add those rounds to that weapon's reserve. The three ammo pickup models use Unity primitives. After respawning, the player starts with the pistol and its default loadout of 12 rounds loaded and 36 in reserve.
 
-<img src="REPLACE_WITH_AMMO_SYSTEM_IMAGE_URL" alt="Placeholder for an ammo pickup and the magazine and reserve counts on the HUD" width="650" />
+<img src="https://i.ibb.co/PZ3pxP0h/image.png" alt="Placeholder for an ammo pickup and the magazine and reserve counts on the HUD" width="650" />
 
 **Inventory Pause**
 
 Press Tab to open the inventory. `InventoryManager.cs` pauses gameplay and audio, disables the player's controls, and releases the cursor so the player can move items between the backpack and hotbar. Press Tab again or use the inventory's close button to return to play.
 
-<img src="REPLACE_WITH_INVENTORY_PAUSE_IMAGE_URL" alt="Placeholder for the open inventory showing the backpack and hotbar" width="650" />
+You can test this in game by pressing Tab and everything will freeze.
 
 **Polished Main Menu**
 
@@ -953,7 +953,7 @@ The game now opens in `Menu.unity` with the **Last Light** title and **Play** an
 
 **Play** loads `Map.unity` and begins the opening tutorial. The **Quit** button closes desktop builds and is hidden in the WebGL build.
 
-<img src="REPLACE_WITH_MAIN_MENU_IMAGE_URL" alt="Placeholder for the Last Light title screen and its moving scenery background" width="650" />
+<img src="https://i.ibb.co/fV2vRP5N/image.png" alt="Placeholder for the Last Light title screen and its moving scenery background" width="650" />
 
 **Instructions for Testing the Final Project Submission**
 
