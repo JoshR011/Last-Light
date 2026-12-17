@@ -1035,12 +1035,6 @@ The crate search is the first implemented puzzle. The two additional puzzles are
 
 #### First Person Movement and World Interaction
 
-**Movement: Walking and Jumping**
-
-`PlayerMovement.cs` handles movement, mouse look, and jumping through Unity's Input System. Movement applies force relative to the player's orientation, horizontal mouse input turns the body, and vertical input rotates the camera. The camera's vertical angle is limited to prevent it from turning completely upside down.
-
-The player uses a non-kinematic Rigidbody with gravity enabled. Pressing Space applies an upward impulse while the collision-based grounded flag is set. Walking, looking, and jumping establish the movement foundation for this checkpoint; sprinting, sliding, and dashing are planned for later deliverables.
-
 ### Building the 3D world
 
 **Enemy AI: Sight-Based Chasing**
@@ -1058,6 +1052,22 @@ The map now includes multiple instances of the `Zombie` prefab. Each zombie has 
 <sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
 
 Asset credit: [3D Characters Zombie City Streets Lowpoly Pack - Lite](https://assetstore.unity.com/packages/3d/characters/humanoids/3d-characters-zombie-city-streets-lowpoly-pack-lite-277409) by CatBorg Studio, used for the zombie enemy model.
+
+**Additional Weapons: Automatic Rifle and Burst SMG**
+
+For this iteration, we added an automatic rifle (AR) and a burst-fire SMG alongside the existing pistol, completing the three-weapon lineup. Each weapon has a first-person model and its own Bullet Spawn transform, allowing the projectile to originate from the weapon's muzzle. These additions provide three firing patterns for the gun inventory.
+
+The rifle uses `AutomaticWeapon.cs` to fire continuously while the left mouse button is held. Its current fire rate is 10 shots per second, with the time of the next allowed shot tracked so firing does not depend on how many frames are rendered. The SMG uses `BurstWeapon.cs` to fire three projectiles per mouse press, with 0.08 seconds between shots and a 0.3-second cooldown after the burst. A new burst cannot begin while the current burst is firing or cooling down.
+
+Both weapons reuse the bullet prefab, Rigidbody launch, and `ContactDamager.cs` damage system from the pistol. Each projectile currently deals 25 damage and is removed on contact or after its three-second lifetime. The weapon models and firing scripts are connected to the inventory so switching weapons changes both the visible gun and its firing behavior.
+
+<a href="https://ibb.co/GvTF54zX"><img src="https://i.ibb.co/SXrJ34F2/image.png" alt="Automatic rifle and burst SMG in the player's first-person view, including their projectile trails" width="650" /></a>
+<a href="https://ibb.co/zVKhLNqB"><img src="https://i.ibb.co/YBv7KbH1/image.png" alt="Automatic rifle and burst SMG in the player's first-person view, including their projectile trails" width="650" /></a>
+<a href="https://ibb.co/Y42XzVYb"><img src="https://i.ibb.co/dsBtdH17/image.png" alt="Automatic rifle and burst SMG in the player's first-person view, including their projectile trails" width="650" /></a>
+
+<sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
+
+Asset credit: [Low Poly Character Series 1 SWAT](https://assetstore.unity.com/packages/3d/characters/humanoids/low-poly-character-series-1-swat-404966) by CASTLE BRAVO, used for the pistol, AR, and SMG models.
 
 **Map: Outdoor Terrain and Environment**
 
