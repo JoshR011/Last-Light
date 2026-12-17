@@ -64,6 +64,8 @@ public class FlashlightController : MonoBehaviour
     private MaterialPropertyBlock bulbProperties;
     private float normalBeamIntensity;
     private int beamObstructionLayers;
+    private bool useBlocked;
+    private bool wasOnBeforeBlock;
 
     private void Awake()
     {
@@ -150,17 +152,25 @@ public class FlashlightController : MonoBehaviour
     public void OnFlashlight(InputValue value)
     {
         // Button releases also send input callbacks, so only the press should toggle the light.
-        if (value.isPressed && Charge > 0f)
+        if (!useBlocked && value.isPressed && Charge > 0f)
         {
             SetLightOn(!IsOn);
             toggleSound?.Play();
         }
     }
 
+    internal void SetUseBlocked(bool blocked)
+    {
+        if (useBlocked == blocked) return;
+        if (blocked) wasOnBeforeBlock = IsOn;
+        useBlocked = blocked;
+        SetLightOn(!blocked && wasOnBeforeBlock && isActiveAndEnabled);
+    }
+
     public void SetLightOn(bool enabled)
     {
         // Toggle the light component while keeping the flashlight housing visible.
-        enabled = enabled && Charge > 0f;
+        enabled = enabled && !useBlocked && Charge > 0f;
         IsOn = enabled;
         if (beamLight != null)
         {

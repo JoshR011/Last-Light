@@ -128,6 +128,10 @@ public class DockHouseTravel : MonoBehaviour
             PlayDoorSounds();
             Teleport(interiorSpawn.position, interiorSpawn.rotation);
             IsInside = true;
+            if (IsInBossRoom)
+            {
+                GetComponent<PlayerBodyAnimation>()?.MountedFlashlight?.SetUseBlocked(true);
+            }
         }
         finally
         {
@@ -196,10 +200,15 @@ public class DockHouseTravel : MonoBehaviour
 
     private void RestoreExterior()
     {
+        bool leavingBossRoom = IsInBossRoom;
         SceneManager.SetActiveScene(exteriorScene);
         SceneManager.MoveGameObjectToScene(gameObject, exteriorScene);
         ResumeExterior();
         IsInside = false;
+        if (leavingBossRoom)
+        {
+            GetComponent<PlayerBodyAnimation>()?.MountedFlashlight?.SetUseBlocked(false);
+        }
     }
 
     private AsyncOperation UnloadInterior()
