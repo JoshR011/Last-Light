@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Updates the HUD lives, compass, quest counters, flashlight charge meter, and firing crosshair.
  */
 

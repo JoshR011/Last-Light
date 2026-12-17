@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Tracks magazine and reserve ammo and synchronizes reload progress with audio cues.
  */
 
@@ -15,6 +15,7 @@ public class WeaponAmmo : MonoBehaviour
     [System.Serializable]
     private struct ReloadCue
     {
+        [Header("Audio Cue")]
         [Range(0f, 1f)]
         [Tooltip("Fraction of the reload elapsed when this cue plays. Zero is the start and one is the end.")]
         public float progress;
@@ -140,7 +141,6 @@ public class WeaponAmmo : MonoBehaviour
         float timeRemaining = reloadStartTime + reloadDuration - Time.time;
         yield return new WaitForSeconds(Mathf.Max(0f, timeRemaining));
 
-        // Only move as many rounds as the magazine needs and the reserve has.
         int roundsLoaded = Mathf.Min(magazineSize - roundsInMagazine, reserveAmmo);
         roundsInMagazine += roundsLoaded;
         reserveAmmo -= roundsLoaded;

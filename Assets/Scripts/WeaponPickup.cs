@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-03
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Stores a ground weapon in the player's inventory when collected.
  */
 

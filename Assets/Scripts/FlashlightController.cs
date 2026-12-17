@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-03
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-16
  * Summary: Controls the flashlight beam, battery charge, and fog settings.
  */
 
@@ -83,7 +83,6 @@ public class FlashlightController : MonoBehaviour
 
     private void OnEnable()
     {
-        // Apply the Inspector's starting state whenever this flashlight becomes active.
         SetLightOn(startsOn);
     }
 

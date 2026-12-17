@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-06
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Builds and shows the pause, death, and victory menus.
  */
 

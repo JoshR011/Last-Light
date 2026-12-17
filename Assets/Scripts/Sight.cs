@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-06
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-16
  * Summary: Finds the first unobstructed target inside the sensor's viewing cone.
  */
 

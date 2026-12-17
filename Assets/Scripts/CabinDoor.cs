@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-21
- * Date Last Updated: 2026-11-20
+ * Date Last Updated: 2026-12-16
  * Summary: Swings the cabin door open when the keypad grants access.
  */
 
@@ -40,7 +40,6 @@ public class CabinDoor : MonoBehaviour
         transform.localRotation = Quaternion.RotateTowards(
             transform.localRotation, openRotation, openingSpeed * Time.deltaTime);
 
-        // Snap to the final angle and stop updating once the door is fully open.
         if (Quaternion.Angle(transform.localRotation, openRotation) < 0.01f)
         {
             transform.localRotation = openRotation;

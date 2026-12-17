@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-12-07
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Animates the lake surface, detects wading, and plays splash audio.
  */
 

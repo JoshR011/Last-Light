@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-19
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Shows nearby interactions and their hold progress.
  */
 
@@ -10,7 +10,10 @@ using UnityEngine.UI;
 
 public class DoorInteractionPrompt : MonoBehaviour
 {
+    [Header("Interaction Prompt")]
     [SerializeField] private Text textPrompt;
+
+    [Header("Hold Progress")]
     [SerializeField] private Text holdPrompt;
     [SerializeField] private RectTransform holdProgressFill;
 

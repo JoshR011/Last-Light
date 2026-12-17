@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-10-04
- * Date Last Updated: 2026-12-06
+ * Date Last Updated: 2026-12-07
  * Summary: Stores health, reports damage, and invokes the configured depletion response once.
  */
 

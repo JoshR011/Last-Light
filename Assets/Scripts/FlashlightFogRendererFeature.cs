@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-03
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Applies beam-aware distance fog to scenery and keeps the outdoor sky visible.
  */
 
@@ -16,6 +16,8 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
 
     [Header("Fog Material")]
     public Material fogMaterial;
+
+    [Header("Depth Resolve")]
     [SerializeField] private Shader silhouetteDepthShader;
 
     private FogPass fogPass;

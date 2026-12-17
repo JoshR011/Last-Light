@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-16
+ * Date Last Updated: 2026-12-16
+ * Summary: Builds the shared reading overlay for tutorial paper and story notes.
+ */
+
 using System;
 using System.Collections;
 using UnityEngine;
@@ -86,6 +93,7 @@ internal sealed class PaperNoteView
 
     internal static IEnumerator Animate(float seconds, Action<float> applyProgress)
     {
+        // Notes can be opened while gameplay time is paused.
         for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
         {
             applyProgress(Mathf.SmoothStep(0f, 1f, elapsed / seconds));

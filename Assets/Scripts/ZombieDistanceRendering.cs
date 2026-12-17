@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-16
+ * Date Last Updated: 2026-12-16
+ * Summary: Selects zombie model detail by distance and hides bodies obscured by fog.
+ */
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,8 +14,11 @@ public sealed class ZombieDistanceRendering : MonoBehaviour
     private const float TransitionMargin = 2f;
     private static readonly HashSet<ZombieDistanceRendering> ActiveZombies = new();
 
+    [Header("Zombie Renderers")]
     [SerializeField] private SkinnedMeshRenderer fullBody;
     [SerializeField] private SkinnedMeshRenderer distantBody;
+
+    [Header("Detail Distance")]
     [SerializeField, Min(0f)] private float detailDistance = 20f;
 
     private enum Detail
@@ -49,6 +59,7 @@ public sealed class ZombieDistanceRendering : MonoBehaviour
 
     private void UpdateVisibility(Vector3 cameraPosition, float fogCutoff)
     {
+        // A transition margin prevents repeated switches when the camera hovers near a cutoff.
         float distanceSquared = (transform.position - cameraPosition).sqrMagnitude;
         float hideDistance = fogCutoff + boundsRadius + (currentDetail == Detail.Hidden ? 0f : TransitionMargin);
         if (distanceSquared > hideDistance * hideDistance)

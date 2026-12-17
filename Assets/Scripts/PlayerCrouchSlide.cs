@@ -1,7 +1,7 @@
 /*
  * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
  * Date Created: 2026-11-06
- * Date Last Updated: 2026-12-07
+ * Date Last Updated: 2026-12-16
  * Summary: Toggles crouching, slides along the ground, and prevents standing beneath low ceilings.
  *          The headroom check was developed with AI assistance to resolve ceiling clipping.
  */
@@ -44,9 +44,8 @@ public class PlayerCrouchSlide : MonoBehaviour
     private Vector3 standingCenter;
     private Vector3 standingCameraPosition;
 
-    // What the player chose with the crouch key: true = crouch, false = stand.
-    private bool crouchToggled;
-    // Whether the collider is actually in its crouched shape right now.
+    // A low ceiling or an active slide can keep the collider crouched after the player requests to stand.
+    private bool wantsToCrouch;
     private bool isCrouching;
     private bool slideRequested;
     private bool isSliding;
@@ -81,7 +80,7 @@ public class PlayerCrouchSlide : MonoBehaviour
     {
         if (value.isPressed)
         {
-            crouchToggled = !crouchToggled;
+            wantsToCrouch = !wantsToCrouch;
         }
     }
 
@@ -96,7 +95,7 @@ public class PlayerCrouchSlide : MonoBehaviour
 
     internal void ResetForRespawn()
     {
-        crouchToggled = false;
+        wantsToCrouch = false;
         slideRequested = false;
         isSliding = false;
         nextSlideTime = 0f;
@@ -107,13 +106,12 @@ public class PlayerCrouchSlide : MonoBehaviour
 
     private void Update()
     {
-        // A slide keeps the player low; afterwards crouchToggled still holds the pre-slide choice.
-        if ((crouchToggled || isSliding) && !isCrouching)
+        if ((wantsToCrouch || isSliding) && !isCrouching)
         {
             SetCrouching(true);
         }
         // Stay crouched under low ceilings; the player stands up automatically once there is room.
-        else if (!(crouchToggled || isSliding) && isCrouching && HasHeadroom())
+        else if (!(wantsToCrouch || isSliding) && isCrouching && HasHeadroom())
         {
             SetCrouching(false);
         }
@@ -147,11 +145,10 @@ public class PlayerCrouchSlide : MonoBehaviour
             return;
         }
 
-        // When crouched, the slide key requests standing instead of starting a slide.
-        // Update keeps the player low until there is enough headroom.
-        if (crouchToggled || isCrouching)
+        // The slide key can also request standing. The headroom check in Update handles low ceilings.
+        if (wantsToCrouch || isCrouching)
         {
-            crouchToggled = false;
+            wantsToCrouch = false;
             return;
         }
 
@@ -160,10 +157,9 @@ public class PlayerCrouchSlide : MonoBehaviour
             return;
         }
 
-        // With no direction held, the slide key just crouches.
         if (movementInput.sqrMagnitude < 0.01f)
         {
-            crouchToggled = true;
+            wantsToCrouch = true;
             return;
         }
 

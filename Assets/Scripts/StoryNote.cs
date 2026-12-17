@@ -1,3 +1,10 @@
+/*
+ * Authors: Joshua Antonio-Rodriguez, Jacob Krinsky, Qingzhe Song
+ * Date Created: 2026-12-16
+ * Date Last Updated: 2026-12-16
+ * Summary: Finds readable story notes and presents their text in a focused reading view.
+ */
+
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -7,7 +14,7 @@ using UnityEngine;
 public sealed class StoryNote : MonoBehaviour
 {
     private const float ReadDistance = 2f;
-    private const float ViewDot = 0.72f;
+    private const float MinimumViewAlignment = 0.72f;
     private static readonly List<StoryNote> activeNotes = new List<StoryNote>();
 
     private MeshRenderer paperRenderer;
@@ -51,7 +58,7 @@ public sealed class StoryNote : MonoBehaviour
             Vector3 direction = target - view.position;
             float distance = direction.sqrMagnitude;
             if (distance >= closestDistance || Vector3.Dot(paperFront, direction) >= 0f ||
-                Vector3.Dot(view.forward, direction.normalized) < ViewDot ||
+                Vector3.Dot(view.forward, direction.normalized) < MinimumViewAlignment ||
                 Physics.Linecast(view.position, target, WorldPickup.SolidWorldLayers, QueryTriggerInteraction.Ignore))
             {
                 continue;
