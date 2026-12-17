@@ -1011,3 +1011,288 @@ Open `Assets/Scenes/Menu.unity` in Unity and enter Play Mode. Watch the camera f
 * Developed the outdoor fog and night-sky rendering and the post-processing effects for dashing and taking damage.
 * Implemented the flashlight mount, camera-aligned spotlight, visible beam through the fog, and battery drain and recharge behavior.
 * Added the in-game map and its clue search areas, polished the main menu, and made gameplay pause while the inventory is open.
+
+## Challenging Parts
+
+### Prototype foundations
+
+**Puzzle Framework: Crate Search**
+
+The puzzle framework uses a shared manager, breakable objects, and health-based events. `CrateManager.cs` gathers the active crates and selects the correct crate when one has not already been assigned. Each crate connects its `Life.On Break` event to the puzzle response in `Crate.cs`.
+
+Breaking an incorrect crate creates a temporary hint line pointing from that crate toward the correct one. The incorrect crate disappears, and the hint remains for four seconds. Breaking the correct crate reports that the player has found the right crate. This provides the first puzzle's search, feedback, and success behavior, which can support the later warehouse-access objective.
+
+The crate search is the first implemented puzzle. The two additional puzzles are a keypad whose access code is assembled from clues around the map and a parkour course that requires jumping between platforms without falling, for three total.
+
+<a href="https://imgur.com/a/F435G1l"><img src="https://i.imgur.com/KIsWkVE.png" alt="Crate puzzle, hint pointing toward the correct crate, and success message" width="650" /></a>
+
+<sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
+
+<a href="https://imgur.com/a/6fqxAd6"><img src="https://i.imgur.com/W74xaq8.png" alt="Crate puzzle, hint pointing toward the correct crate, and success message" width="650" /></a>
+
+<sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
+
+
+#### First Person Movement and World Interaction
+
+**Movement: Walking and Jumping**
+
+`PlayerMovement.cs` handles movement, mouse look, and jumping through Unity's Input System. Movement applies force relative to the player's orientation, horizontal mouse input turns the body, and vertical input rotates the camera. The camera's vertical angle is limited to prevent it from turning completely upside down.
+
+The player uses a non-kinematic Rigidbody with gravity enabled. Pressing Space applies an upward impulse while the collision-based grounded flag is set. Walking, looking, and jumping establish the movement foundation for this checkpoint; sprinting, sliding, and dashing are planned for later deliverables.
+
+### Building the 3D world
+
+**Enemy AI: Sight-Based Chasing**
+
+The enemy AI was already implemented in the previous iteration. For this iteration, we transferred the existing detection and chasing behavior to a 3D enemy model using the `Zombie` prefab.
+
+The map now includes multiple instances of the `Zombie` prefab. Each zombie has an AI child containing `Sight.cs` and `EnemyFSM.cs`, while a NavMeshAgent on the parent controls movement across the baked navigation mesh.
+
+`Sight.cs` checks for the player within 10 units and a viewing cone extending 60 degrees to either side of the enemy's forward direction. It searches the Player layer and checks for obstacles on the Default layer between the sensor and the player's collider center. The player must be within range, inside the viewing cone, and unobstructed for the enemy to detect them.
+
+`EnemyFSM.cs` switches between `Stop` and `MoveToPlayer`. When the player is visible and more than 1.5 units away, the enemy updates its navigation destination to follow the player's current position. The NavMeshAgent handles pathfinding along walkable routes at a configured speed of 3.5 units per second. The enemy stops when the player is close enough or leaves its line of sight, and resumes chasing when the player is visible and outside the stopping distance again.
+
+<a href="https://ibb.co/39GQPgVR"><img src="https://i.ibb.co/fzBLTjZD/image.png" alt="Zombies detecting and chasing the player in the map" width="650" /></a>
+
+<sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
+
+Asset credit: [3D Characters Zombie City Streets Lowpoly Pack - Lite](https://assetstore.unity.com/packages/3d/characters/humanoids/3d-characters-zombie-city-streets-lowpoly-pack-lite-277409) by CatBorg Studio, used for the zombie enemy model.
+
+**Map: Outdoor Terrain and Environment**
+
+For this iteration, we developed the outdoor environment in `Assets/Scenes/Map.unity`, expanding the earlier layout design into a 3D scene. The environment includes forest ground, dirt paths and clearings, mountain surfaces, trees, and a perimeter boundary wall. Earth, moss, and exposed-stone surfaces give the terrain visual variety, while vegetation and other scenery establish the outdoor setting around the warehouse.
+
+The map also includes the warehouse and its loading and storage areas, providing a destination for exploration. Ground and scenery collision support movement through the environment, and baked navigation data provides walkable routes for the enemies. Crates, health pickups, and zombies are placed in the scene so the existing mechanics can be used within the larger environment. Further houses, keypad clues, and visibility effects remain part of the later development plan.
+
+<a href="https://ibb.co/r2pghrG0"><img src="https://i.ibb.co/QvHZVwFQ/image.png" alt="Outdoor map overview and player-level view showing the terrain, paths, forest, and warehouse approach" width="650" /></a>
+
+Asset credits for the environment models and their accompanying textures:
+
+* [Low-Poly Simple Nature Pack](https://assetstore.unity.com/packages/3d/environments/landscapes/low-poly-simple-nature-pack-162153) by JustCreate, used for trees, bushes, grass, stumps, and rocks.
+* [Low Poly Nature - FREE Vegetation](https://assetstore.unity.com/packages/3d/vegetation/low-poly-nature-free-vegetation-134006) by Elcanetay, used for additional vegetation.
+* [Poly_Low_Trees_Pack_FREE](https://assetstore.unity.com/packages/3d/vegetation/trees/poly-low-trees-pack-free-204089) by DinV Studio, used for fir trees, dead trees, and their color texture.
+* [Low Poly Storage Pack](https://assetstore.unity.com/packages/3d/environments/urban/low-poly-storage-pack-101732) by Broken Vector, used for storage crates, barrels, pallets, and racks.
+* [Low-poly Industrial Pack](https://assetstore.unity.com/packages/3d/props/low-poly-industrial-pack-397642) by Donthrukat, used for industrial scenery and its texture atlas.
+* [Wooden House - Free - Low Poly](https://assetstore.unity.com/packages/3d/environments/wooden-house-free-low-poly-270889) by Acronym, used for the wooden house model and texture.
+
+**Puzzle: Keypad and Warehouse Access**
+
+For this iteration, we added an interactive keypad to the `Warehouse` prefab and connected it to the entrance door. The keypad uses the imported Keypad FREE asset, giving the player a physical panel for entering the access code.
+
+`KeypadInteractionFPV.cs` detects left-clicks on the keypad's buttons, while `KeypadButton.cs` animates each press and sends its value to `Keypad.cs`. The entered digits appear on the display, and pressing the keypad's Enter button checks the combination. An incorrect code produces a red display, a denied message, and a sound before clearing the input for another attempt. A correct code produces a green display, a granted message, and a confirmation sound.
+
+The keypad's access-granted event calls `CabinDoor.OpenDoor()` on the warehouse door. The script rotates the door and its collider together through 90 degrees, opening the entrance and keeping it open after access is granted.
+
+At this stage, the clues for the keypad code had not been spread across the map yet. We planned to place them once the map was more fleshed out so we could choose better hiding spots and make finding the clues part of exploring the environment. Their placement is covered in Project Part 3 below.
+
+Clicking the keypad buttons can be difficult right now because we have not added a crosshair yet. We have not covered the UI portion of the course, so the crosshair is planned for a later iteration.
+
+<a href="https://ibb.co/bjYPrBsK"><img src="https://i.ibb.co/LDB8CtxZ/image.png" alt="Keypad beside the warehouse entrance and the door opening after the correct code is entered" width="650" /></a>
+<a href="https://ibb.co/93YLnfCj"><img src="https://i.ibb.co/x850hcRQ/image.png" alt="Keypad beside the warehouse entrance and the door opening after the correct code is entered" width="650" /></a>
+
+<sub>This screenshot cannot show the full motion and behavior of the feature. Please test it in-game.</sub>
+
+Asset credits: [Cabin Environment](https://assetstore.unity.com/packages/3d/environments/cabin-environment-98014) by Gregory Seguru, used for the warehouse building and entrance door; [Keypad FREE](https://assetstore.unity.com/packages/3d/props/electronics/keypad-free-262151) by Navarone, used for the interactive keypad puzzle.
+
+### Connecting exploration, combat, and movement
+
+**Environment: More Houses Around the Map**
+
+For this iteration, we added a farmhouse and surrounding farm buildings to `Assets/Scenes/Map.unity`, expanding the outdoor environment with another recognizable area to explore. We also added four waterfront dock houses to give the map more buildings and destinations along the water.
+
+Each dock house connects to a separate interior scene: `HouseOne.unity`, `HouseTwo.unity`, `HouseThree.unity`, and `HouseFour.unity`. `HoldDoorInteraction.cs` lets the player enter by holding E for two seconds within two units of the entrance. Inside, the player releases E and holds it again near the door to return outside. The farmhouse and other farm buildings are part of the outdoor scene; the hold-E scene transitions are connected to the dock houses.
+
+`DockHouseTravel.cs` loads the selected interior additively, temporarily disables the outdoor scene's active world objects, and moves the existing player to the interior's `EntranceSpawn`. This preserves the player's health and inventory along with the outdoor scene's state. Leaving restores the outdoor objects, returns the player to their previous position and rotation, and unloads the interior.
+
+<!-- Replace the src below with a screenshot showing the added farmhouse and surrounding farm buildings. -->
+<img src="https://i.ibb.co/MxNPNwwJ/image.png" alt="Image placeholder: added farmhouse and surrounding farm buildings in the outdoor map" width="650" />
+
+<a href="Recordings/Room%20Changing.mp4">Watch the dock-house room changing demonstration (video)</a>
+
+Asset credit: [Low-Poly Farm Pack](https://assetstore.unity.com/packages/3d/props/low-poly-farm-pack-395940) by Aletheia, used for the farmhouse and surrounding farm buildings added to the outdoor map.
+
+**Combat: Enemy Hit Effects**
+
+For this iteration, we added `ZombieDamageEffects.cs` to give successful shots a visible impact response. `ContactDamager.cs` checks the projectile's traveled path and reports the hit point and surface normal through `Life.TakeProjectileDamage()`. The zombie's effect script listens for this projectile-hit event and creates a blood spray just outside the struck surface, facing outward from the impact.
+
+When a zombie's health reaches zero, its depletion event calls `ZombieDamageEffects.Explode()`. This creates a burst of chunks around the visible body's center and removes the zombie. Both effects are independent of the enemy object, so they can finish after it disappears, and they are removed after four seconds. The death effect is protected against repeated calls.
+
+<a href="Recordings/Enemy%20Hit%20Effect.mp4">Watch the enemy hit effect demonstration (video)</a>
+
+Asset credit: [Blood Gush](https://assetstore.unity.com/packages/vfx/particles/blood-gush-73426) by RRFreelance, used for the blood-spray and chunk particle effects adapted into `Zombie Blood Spray` and `Zombie Death Chunks`, with materials adjusted for URP.
+
+**Movement: Crouch and Slide**
+
+For this iteration, we added `PlayerCrouchSlide.cs` to let the player crouch and slide. Pressing C toggles crouching, which halves the player's capsule collider height, keeps the feet at ground level, and smoothly lowers the camera. Crouched movement is limited to 3 units per second. Before standing, the script checks for headroom so the player stays low beneath an obstacle and stands once there is enough space.
+
+Pressing Left Ctrl while standing on the ground and holding a movement direction starts a slide. The player immediately crouches and slides in the current direction of travel, using the input direction when starting from rest. The current player prefab uses a starting speed of at least 25 units per second and reduces it over time until it reaches 10 units per second. The slide then ends and returns the player to their selected crouch or standing state, subject to available headroom. A one-second cooldown prevents consecutive slides. While standing on the ground, pressing Left Ctrl without directional input crouches instead. While crouched, pressing Left Ctrl requests standing, even with a movement direction held, and does not start a slide. C still toggles crouching, and both controls respect the headroom check.
+
+<a href="Recordings/Crouch%20And%20Slide.mp4">Watch the crouch and slide demonstration (video)</a>
+
+### Animation and atmosphere
+
+**Player Locomotion and Weapon Handling**
+
+The Humanoid controller blends idle and directional walking clips by local movement velocity. Walking uses the player's movement force and horizontal drag settings. `PlayerBodyAnimation.cs` uses the actual crouch state to lower the body and keep the feet aligned with the locomotion pose, including under low ceilings.
+
+A masked upper-body layer blends between a lowered carry and the Soldier pistol or rifle aim pose. Each weapon sits near the player's centerline, with wrist targets fitted to its grips and a slight outward bend at the elbows. The barrel points slightly left while walking or standing at rest. Firing raises it immediately and aligns the muzzle and projectile to the crosshair while checking for close cover.
+
+The first-person camera shows the animated hands and closed sleeves. The sleeves follow the camera to keep the V shape through steep look angles. Other cameras see the character's full animation, including the head, body, and flashlight housing.
+
+<a href="Recordings/Player%20Shooting%20Animation.mp4">Watch the player shooting animation (video)</a>
+
+The movement clips come from [Human Basic Motions FREE](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271), and the carry and aim poses come from [Human Soldier Animations FREE](https://assetstore.unity.com/packages/3d/animations/human-soldier-animations-free-340690). Both animation packs are by Kevin Iglesias. The player model is from [Low Poly Character Pack](https://assetstore.unity.com/packages/3d/characters/humanoids/low-poly-character-pack-357288) by Floreswa.
+
+**Outdoor Fog and Night Sky**
+
+`FlashlightFogRendererFeature.cs` uses camera depth to distinguish scenery from open air. The fog shader applies distance fog to trees, buildings, and terrain, and samples the night panorama where there is no surface. Haze softens the horizon, so the sky is visible when looking straight ahead and buildings and trees keep their silhouettes when looking up. The panorama uses the moonless night texture from [Fantasy Skybox FREE](https://assetstore.unity.com/packages/2d/textures-materials/sky/fantasy-skybox-free-18353).
+
+<img src="https://i.ibb.co/v4KDd8Ph/image.png" alt="Night sky visible above the fog with opaque tree and building silhouettes" width="650" />
+
+**Flashlight Mount and Beam**
+
+The flashlight housing sits beside the player's neck and is mounted to the player root, away from the animated shoulder. `PlayerBodyAnimation.cs` saves the mount's standing position and lowers it using the same crouch blend as the body. This keeps the flashlight at the right height through crouching and standing, even as the arms move to aim the weapon.
+
+In `LateUpdate`, `FlashlightController.cs` finds a point 12 Unity units straight ahead of the first-person camera. It rotates the spotlight at the lens toward that point while the housing follows the mount's orientation. The spotlight reaches 35 units and uses a 32-degree inner cone and a 48-degree outer cone, which give the beam a bright center and a soft edge.
+
+Pressing F toggles `IsOn` when the battery has charge. The controller enables or disables the spotlight and uses a `MaterialPropertyBlock` to set `_EmissionColor` on the bulb's material slot. Each flashlight instance controls its own bulb glow.
+
+`FlashlightFogRendererFeature.cs` reads the scene's fog settings and gives the fog shader the spotlight's world position, direction, angles, and range. For each pixel showing a surface, the shader uses camera depth to find where that surface is. Inside the fully lit part of the cone, it uses 20% of the surface distance in the fog calculation, making the scenery easier to see. The effect tapers back to normal fog toward the edge and end of the beam.
+
+The visible beam comes from a second calculation in the same shader. It finds the stretch of each camera ray that passes through the cone before hitting opaque scenery, then accumulates scattered light across 24 samples along that stretch. Both calculations use the same spotlight geometry, so the glow in the mist lines up with the light on surfaces as the player looks around.
+
+<img src="https://i.ibb.co/C5BCX5t4/image.png" alt="Side view of the neck-mounted flashlight with both hands on the weapon" width="650" />
+
+The housing and textures come from [Flashlight](https://assetstore.unity.com/packages/3d/props/electronics/flashlight-18972) by RRFreelance.
+
+### Connecting the puzzles and final encounter
+
+**Death Screen and Respawning**
+
+When the player's `Life` reaches zero, `GameSession.cs` deducts a life, plays the death cue, and pauses gameplay on the **You Died** screen. The player starts with three lives. The screen offers **Respawn** while a life remains and shows **Restart** and **Quit** after every death.
+
+Respawning restores full health and returns the player to a walkable spot on the outdoor map. The respawn search checks for room to stand and avoids nearby enemies and the location of the last death. If the search finds no suitable spot, the player returns to the original spawn. **Restart** reloads the map for a fresh run.
+
+<img src="https://i.ibb.co/DPNhbfVT/image.png" alt="You Died screen with Respawn, Restart, and Quit buttons" width="650" />
+
+Asset credit: [Health & Damage System Sound Effects Pack](https://assetstore.unity.com/packages/audio/sound-fx/health-damage-system-sound-effects-pack-332120) by HoveAudio, used for the player death cue.
+
+**Crate Puzzle and Generator Fuse**
+
+At the start of each run, `CrateManager.cs` selects one winning crate from the outdoor map. Before the puzzle is solved, breaking any other crate shows a directional hint toward that same crate for four seconds. Breaking the winning crate drops the generator fuse alongside its usual loot and stops future hints.
+
+Walk over the fuse to collect it. `GeneratorPartPickup.cs` records the pickup so `PlayerHud.cs` updates **Fuse collected** from `0/1` to `1/1` above the gem counter. The fuse lets the player start the warehouse generator.
+
+Go into the game and keep breaking crates and it will lead you to the correct one. You will see a fuse drop.
+
+Asset credits for the crate puzzle
+
+* [Sci-Fi Styled Modular Pack](https://assetstore.unity.com/packages/3d/environments/sci-fi/sci-fi-styled-modular-pack-82913) by karboosx, used for the capacitor model adapted into the fuse pickup.
+* [Metal Clink](https://pixabay.com/sound-effects/film-special-effects-metal-clink-415813/) by photos_ on Pixabay, trimmed for the fuse pickup sound.
+* [Crash Crate](https://assetstore.unity.com/packages/3d/props/industrial/crash-crate-161268) by Arion Digital, used for the `BoxFall` crate-breaking sound.
+* [Simple FX - Cartoon Particles](https://assetstore.unity.com/packages/vfx/particles/simple-fx-cartoon-particles-67834) by Synty Studios, used for the crate break particles and rubble.
+
+**Parkour Puzzle**
+
+The parkour course in `Map.unity` combines fixed landings, narrow balance beams, and moving platforms. Players time jumps between platforms, ride sections that move sideways or vertically, and cross the final beam before descending to the shore.
+
+`MovingParkourPlatform.cs` moves each platform back and forth on a repeating cycle. `PlayerMovement.cs` uses the platform's horizontal velocity to carry the player while grounded. The jump input also has a brief buffer before landing and a short grace period after leaving an edge, which makes jumps across platform edges more forgiving.
+
+<img src="https://i.ibb.co/TM2CpFXm/image.png" alt="Parkour course showing its moving platforms and narrow balance beams" width="650" />
+
+Asset credits for the parkour course
+
+* [Wooden House - Free - Low Poly](https://assetstore.unity.com/packages/3d/environments/wooden-house-free-low-poly-270889) by Acronym, used for the worn floorboard texture on the decks and beams.
+* [War FX](https://assetstore.unity.com/packages/vfx/particles/war-fx-5669) by Jean Moreno, used for the wood texture on the painted platform edges.
+
+**Sound-Based Zombie Detection**
+
+`EnemyFSM.cs` listens for footsteps from `PlayerMovement.cs` while the player walks upright, and for gunshots from `WeaponAmmo.cs`. A zombie that hears either sound within twice its sight range uses its NavMeshAgent to investigate where the sound came from. If it sees the player along the way, it switches to a chase. Crouch-walking stays quiet, so the player can move near zombies without alerting them with footsteps.
+
+A zombie that survives a bullet hit also investigates the shot's recorded origin. That location takes priority over other sounds until the zombie finishes investigating or sees the player.
+
+Try moving running around and you will soon find a lot of zombie chasing you because moving sound attract them a lot.
+
+Asset credits for the sounds tied to detection
+
+* [Footsteps - Essentials](https://assetstore.unity.com/packages/audio/sound-fx/foley/footsteps-essentials-189879) by Nox_Sound, used for the player's walking sounds.
+* [Free Weapon Sound Effects](https://assetstore.unity.com/packages/audio/sound-fx/weapons/free-weapon-sound-effects-388474) by SoundLab_1, used for the gunshot sounds.
+
+**Warehouse Generator**
+
+The generator outside the warehouse starts unpowered. `DoorInteractionPrompt.cs` tells the player when the fuse is missing and shows the hold progress once they have it. Hold E within range to start the generator. Releasing E or stepping away resets the progress.
+
+`WarehouseGenerator.cs` records the powered state, plays the startup sound, and begins a looping engine hum. `PowerLight.cs` uses that state to switch on the warehouse lights, including when the arena scene loads after the generator is already running.
+
+<img src="https://i.ibb.co/Ymq6B7w/image.png" alt="Placeholder for the generator interaction prompt and the powered warehouse lights" width="650" />
+
+Asset credits for the generator
+
+* [Sci-Fi Styled Modular Pack](https://assetstore.unity.com/packages/3d/environments/sci-fi/sci-fi-styled-modular-pack-82913) by karboosx, used for the generator model.
+* [Car start engine, start diesel engine, car start](https://pixabay.com/sound-effects/city-car-start-engine-start-diesel-engine-car-start-490819/) by 54789481 on Pixabay, trimmed for the startup cue.
+* [Running Generator](https://pixabay.com/sound-effects/technology-running-generator-163754/) by l3hrja on Pixabay, used for the looping engine sound.
+
+**Final Boss Encounter**
+
+Press E near the blue and red gems to collect them. The HUD tracks progress from `0/2` to `2/2`. The warehouse entrance shows how many gems are required while it is locked. Once both gems are collected, hold E to enter `Boss_Fight.unity` with the player's current health, weapons, and ammunition.
+
+The arena door stays locked during the fight. If the player dies with lives remaining, Respawn returns them to the arena entrance. The boss has 300 health and follows the arena's baked NavMesh. `EnemyFSM.cs` triggers a battle cry on sight, then switches to a chase and a telegraphed melee attack that deals 25 damage. Defeating the boss opens **You Win** with **Restart** and **Quit**. Restart begins a new run with both gems back in the map.
+
+<img src="https://i.ibb.co/fGzDkrCH/image.png" alt="Boss facing the player inside the warehouse arena" width="650" />
+
+Asset credits for the boss encounter
+
+* [Retro PSX Horror Puzzle Item Pack (Icon+LowPoly)](https://assetstore.unity.com/packages/3d/props/retro-psx-horror-puzzle-item-pack-icon-lowpoly-250188) by RetroGig, used for the blue and red quest gems.
+* [Adobe Mixamo](https://www.mixamo.com/), used for the Skeletonzombie T Avelange boss model and its run, battle cry, melee attack, and death animations.
+* [Zombie Monster Animations FREE](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/zombie-monster-animations-free-259680) by Kevin Iglesias, used for the boss idle animation.
+* [Low-poly Industrial Pack](https://assetstore.unity.com/packages/3d/props/low-poly-industrial-pack-397642) by Donthrukat, used for the warehouse arena scenery and its texture atlas.
+* [Blood Gush](https://assetstore.unity.com/packages/vfx/particles/blood-gush-73426) by RRFreelance, used for the boss hit effect.
+
+**Reload Animation**
+
+Pressing R with room in the magazine and ammunition in reserve starts a reload. `WeaponAmmo.cs` tracks the reload's progress, and `PlayerBodyAnimation.cs` uses it to play and blend the upper-body reload animation. `FirstPersonArms.cs` and `FirstPersonWeapon.cs` keep the hands and weapon aligned in the first-person view as the pose changes.
+
+The pistol, AR, and Burst SMG each use a 4.2-second reload. The HUD displays `Reloading...` during the animation, and the magazine and reserve counts update when the reload finishes.
+
+Please load into the game to view the animation.
+
+Asset credit: [Adobe Mixamo](https://www.mixamo.com/), used for the reload animation retargeted to the player's rig.
+
+### Final submission
+
+**In-Game World Map**
+
+Press M to open a top-down map of the outdoor area. The map shows landmarks such as the warehouse, farm, docks, and parkour route. Four marked search areas guide the player toward the paper clues for the warehouse keypad. `GameSession.cs` pauses gameplay while the map is open. Press M again to close it and resume.
+
+<img src="https://i.ibb.co/WWwPpzgS/image.png" alt="Placeholder for the in-game map showing the four clue search areas" width="650" />
+
+**Story Notes**
+
+We added a paper note to each of the four dock houses, the farmhouse, and the barn. The notes follow missing reporter Lena Mercer through her investigation and include accounts from a dockhand and a captive. Together, they connect the disappearances to the warehouse experiments.
+
+Look at a nearby note and press E to lift it into view. Gameplay pauses while the note is open. Press Enter or Esc to close it. The paper material limits how brightly the flashlight can illuminate the page so the words stay readable in the world.
+
+<img src="https://i.ibb.co/1GV01hd4/image.png" alt="Placeholder for a story note opened in one of the house interiors" width="650" />
+
+**Ammunition System**
+
+`WeaponAmmo.cs` tracks the loaded magazine and reserve ammunition separately for the pistol, AR, and Burst SMG. Firing uses a loaded round, and reloading transfers rounds from the reserve into the magazine. The HUD shows both counts and displays **Reloading...** while a reload is in progress.
+
+When a crate rolls a weapon the player already owns, it drops the matching ammunition. Press E near the pickup to add those rounds to that weapon's reserve. The three ammo pickup models use Unity primitives. After respawning, the player starts with the pistol and its default loadout of 12 rounds loaded and 36 in reserve.
+
+<img src="https://i.ibb.co/PZ3pxP0h/image.png" alt="Placeholder for an ammo pickup and the magazine and reserve counts on the HUD" width="650" />
+
+**Inventory Pause**
+
+Press Tab to open the inventory. `InventoryManager.cs` pauses gameplay and audio, disables the player's controls, and releases the cursor so the player can move items between the backpack and hotbar. Press Tab again or use the inventory's close button to return to play.
+
+You can test this in game by pressing Tab and everything will freeze.
+
+**Polished Main Menu**
+
+The game now opens in `Menu.unity` with the **Last Light** title and **Play** and **Quit** buttons. `MenuCamera.cs` cycles through three moving views of the outdoor environment and fades between them. A dark overlay keeps the title and buttons readable over the scenery.
+
+**Play** loads `Map.unity` and begins the opening tutorial. The **Quit** button closes desktop builds and is hidden in the WebGL build.
+
+<img src="https://i.ibb.co/fV2vRP5N/image.png" alt="Placeholder for the Last Light title screen and its moving scenery background" width="650" />
