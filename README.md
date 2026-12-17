@@ -967,6 +967,16 @@ Open `Assets/Scenes/Menu.unity` in Unity and enter Play Mode. Watch the camera f
 * Press Tab while a zombie is moving. Check that gameplay and audio pause and the cursor is available to move an item between the backpack and hotbar. Close the inventory and verify that movement and audio resume.
 * Let the player die with a life remaining and select **Respawn**. Check that the pistol is equipped with 12 rounds loaded and 36 in reserve.
 
+## Demo
+
+[Watch the Last Light gameplay demo on SharePoint][gameplay-demo]
+
+[gameplay-demo]: https://livejohnshopkins-my.sharepoint.com/:v:/g/personal/qsong12_jh_edu/IQBpKCIGaS65S6INZ7KMMZHlAb5TdeTNk_x0m9pXwd5tbMk?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=xryiaT
+
+## Download
+
+[https://qingzhesong.itch.io/lastlight](https://qingzhesong.itch.io/lastlight)
+
 ## Future Work
 
 * Add more explorable buildings and connect them with alternate routes across the island.
@@ -975,7 +985,6 @@ Open `Assets/Scenes/Menu.unity` in Unity and enter Play Mode. Watch the camera f
 * Add a journal that keeps track of discovered notes and keypad clues.
 * Add save points so players can resume longer runs.
 * Add difficulty and accessibility options for combat, controls, and note readability.
-* Improve WebGL performance during large zombie encounters and when rendering the flashlight beam.
 
 ## Member Contributions
 

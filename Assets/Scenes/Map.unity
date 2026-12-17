@@ -728575,17 +728575,17 @@ PrefabInstance:
     - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -262.5
+      value: -261.877
       objectReference: {fileID: 0}
     - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 11.371
+      value: 11.811847
       objectReference: {fileID: 0}
     - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 122.349
+      value: 123.23
       objectReference: {fileID: 0}
     - target: {fileID: 6723511940553620950, guid: 441dd63c90794402ca65dd45facef75d,
         type: 3}
