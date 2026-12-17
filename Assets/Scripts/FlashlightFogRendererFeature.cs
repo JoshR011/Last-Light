@@ -12,6 +12,8 @@ using UnityEngine.Rendering.Universal;
 
 public class FlashlightFogRendererFeature : ScriptableRendererFeature
 {
+    private static readonly float FogCutoffOpticalDepth = Mathf.Log(512f);
+
     [Header("Fog Material")]
     public Material fogMaterial;
     [SerializeField] private Shader silhouetteDepthShader;
@@ -49,8 +51,45 @@ public class FlashlightFogRendererFeature : ScriptableRendererFeature
     public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData cameraData)
     {
         // Save this camera's fog settings before either render pass changes how they are applied.
-        FlashlightController flashlight = GetFlashlight(cameraData.camera);
+        Camera camera = cameraData.camera;
+        FlashlightController flashlight = GetFlashlight(camera);
         if (flashlight != null) flashlight.BeginFogOverride();
+
+        if (Application.isPlaying && camera.cullingMask != 0 &&
+            (camera.cameraType == CameraType.Game || camera.cameraType == CameraType.SceneView))
+        {
+            float fogCutoff = GetZombieFogCutoff(camera, flashlight, cameraData.maxShadowDistance);
+            ZombieDistanceRendering.UpdateForCamera(camera.transform.position, fogCutoff);
+        }
+    }
+
+    private static float GetZombieFogCutoff(Camera camera, FlashlightController flashlight, float shadowDistance)
+    {
+        if (flashlight == null || !flashlight.FogOverrideActive || !flashlight.SceneFogEnabled || camera.orthographic)
+        {
+            return float.PositiveInfinity;
+        }
+
+        // Match the fog shader outside the beam and allow exponential fog to fall below 1/512 visibility.
+        float fogDistance = flashlight.SceneFogEnd;
+        if (flashlight.SceneFogMode != FogMode.Linear)
+        {
+            float density = flashlight.SceneFogDensity;
+            if (density <= 0f) return float.PositiveInfinity;
+            float opticalDepth = flashlight.SceneFogMode == FogMode.ExponentialSquared
+                ? Mathf.Sqrt(FogCutoffOpticalDepth)
+                : FogCutoffOpticalDepth;
+            fogDistance = opticalDepth / density;
+        }
+
+        float cutoff = Mathf.Max(0f, fogDistance) / Mathf.Max(1f, flashlight.unlitFogMultiplier) + camera.nearClipPlane;
+        Light beam = flashlight.beamLight;
+        if (beam != null)
+        {
+            float beamReach = beam.range + Vector3.Distance(beam.transform.position, camera.transform.position);
+            cutoff = Mathf.Max(cutoff, beamReach);
+        }
+        return Mathf.Max(cutoff, shadowDistance);
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
