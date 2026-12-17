@@ -966,3 +966,39 @@ Open `Assets/Scenes/Menu.unity` in Unity and enter Play Mode. Watch the camera f
 * Fire a few rounds and press R. Check that the HUD shows **Reloading...** and that rounds move from reserve into the magazine. Break crates until one drops ammo for a weapon you own, then press E near the pickup and check that its reserve count increases.
 * Press Tab while a zombie is moving. Check that gameplay and audio pause and the cursor is available to move an item between the backpack and hotbar. Close the inventory and verify that movement and audio resume.
 * Let the player die with a life remaining and select **Respawn**. Check that the pistol is equipped with 12 rounds loaded and 36 in reserve.
+
+## Future Work
+
+* Add more explorable buildings and connect them with alternate routes across the island.
+* Introduce zombie variants with distinct movement, detection, and attack patterns.
+* Vary keypad codes and clue locations between runs.
+* Add a journal that keeps track of discovered notes and keypad clues.
+* Add save points so players can resume longer runs.
+* Add difficulty and accessibility options for combat, controls, and note readability.
+* Improve WebGL performance during large zombie encounters and when rendering the flashlight beam.
+
+## Member Contributions
+
+### Jacob Krinsky
+
+* Designed the original outdoor map layout, including the starting area, exploration routes, puzzle locations, and the warehouse approach.
+* Built and decorated the outdoor environment with terrain, forest paths, clearings, perimeter walls, and warehouse loading and storage areas.
+* Built and furnished the four dock house interiors, farmhouse, and barn, and set up their entrances on the outdoor map.
+* Added the lake and set up the opening tutorial paper in an outdoor clearing.
+* Expanded the story with readable notes in the houses and tuned the paper material to keep the text readable under the flashlight.
+
+### Joshua Antonio-Rodriguez
+
+* Developed the pistol, automatic rifle, and burst-fire SMG, including their firing behavior, projectiles, and weapon pickups.
+* Implemented magazine capacity, reload behavior, the ammunition display, and the crosshair that expands when firing.
+* Developed collectible items and crate loot, including healing and battery pickups.
+* Implemented the generator fuse pickup and the interaction that starts the generator, with audio feedback and lights for the warehouse arena.
+* Created the four paper clues for the keypad code and placed them around the map.
+
+### Qingzhe Song
+
+* Wrote the crate-selection and directional hint logic, refined the keypad interaction, and programmed the moving platforms for the parkour puzzle.
+* Set up player walking, crouching, aiming, and reloading animations, along with zombie and boss animations.
+* Developed the outdoor fog and night-sky rendering and the post-processing effects for dashing and taking damage.
+* Implemented the flashlight mount, camera-aligned spotlight, visible beam through the fog, and battery drain and recharge behavior.
+* Added the in-game map and its clue search areas, polished the main menu, and made gameplay pause while the inventory is open.

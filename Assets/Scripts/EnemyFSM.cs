@@ -57,6 +57,7 @@ public class EnemyFSM : MonoBehaviour
     public EnemyState currentState = EnemyState.Stop;
 
     private NavMeshAgent agent;
+    private Vector3? requestedDestination;
     private float landSpeed;
     private float nextSplashTime;
     private AudioSource waterStepSound;
@@ -119,6 +120,7 @@ public class EnemyFSM : MonoBehaviour
 
     private void OnDisable()
     {
+        requestedDestination = null;
         if (agent != null)
         {
             agent.speed = landSpeed;
@@ -183,6 +185,7 @@ public class EnemyFSM : MonoBehaviour
         // Navigation calls fail until the agent is on a baked NavMesh.
         if (!agent.isOnNavMesh)
         {
+            requestedDestination = null;
             currentState = EnemyState.Stop;
             ClearInvestigation();
             pendingAttackTarget = null;
@@ -474,6 +477,14 @@ public class EnemyFSM : MonoBehaviour
     {
         // A previous Stop state may have paused the agent even though it still has a path.
         agent.isStopped = false;
-        return agent.SetDestination(destination);
+        if (requestedDestination.HasValue && requestedDestination.Value.Equals(destination) && !agent.isPathStale &&
+            (agent.pathPending || (agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathComplete)))
+        {
+            return true;
+        }
+
+        bool accepted = agent.SetDestination(destination);
+        requestedDestination = accepted ? destination : (Vector3?)null;
+        return accepted;
     }
 }

@@ -55,6 +55,7 @@ MonoBehaviour:
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 1
+  usePlayerBounds: 1
   detectedTarget: {fileID: 0}
 --- !u!114 &4350359245446121417
 MonoBehaviour:
