@@ -23,8 +23,9 @@ public class FirstPersonWeapon : MonoBehaviour
     private const float AimAfterShotSeconds = 0.18f;
     private const float LowCarryPitch = 18f;
     private const float LowCarryYaw = -14f;
+    private const float CameraClearance = 0.06f;
     private static readonly Vector3 PistolLowCarryOffset = new Vector3(-0.008f, -0.018f, 0.04f);
-    private static readonly Vector3 LongGunLowCarryOffset = new Vector3(-0.02f, 0.02f, -0.055f);
+    private static readonly Vector3 LongGunLowCarryOffset = new Vector3(0.075f, -0.026f, 0.025f);
 
     [Header("Weapon Rig")]
     [SerializeField] private Transform muzzle;
@@ -35,6 +36,8 @@ public class FirstPersonWeapon : MonoBehaviour
     private Camera view;
     private Quaternion restRotation;
     private Vector3 restPosition;
+    private Bounds weaponBounds;
+    private bool hasWeaponBounds;
     private int aimRaycastLayers;
     private WeaponAmmo ammo;
     private AutomaticWeapon automatic;
@@ -47,6 +50,7 @@ public class FirstPersonWeapon : MonoBehaviour
     internal AimPose Pose => aimPose;
     internal float ReloadProgress => ammo != null ? ammo.ReloadProgress : 0f;
     internal Vector3 HoldOffset { private get; set; }
+    internal Quaternion RightHandRotation => grip.rotation * Quaternion.Inverse(handToGripRotation);
 
     internal bool WantsFiringPose
     {
@@ -71,6 +75,7 @@ public class FirstPersonWeapon : MonoBehaviour
         ammo = GetComponent<WeaponAmmo>();
         automatic = GetComponent<AutomaticWeapon>();
         burst = GetComponent<BurstWeapon>();
+        CacheWeaponBounds();
     }
 
     private void OnDisable()
@@ -96,6 +101,7 @@ public class FirstPersonWeapon : MonoBehaviour
             transform.position += wrist - grip.position +
                 viewTransform.TransformVector(carryOffset * lowered);
         }
+        KeepClearOfCamera();
     }
 
     internal void ApplyReloadPose(Vector3 handPosition, Quaternion handRotation, float weight)
@@ -118,6 +124,7 @@ public class FirstPersonWeapon : MonoBehaviour
         Quaternion reloadRotation = rotationDelta * transform.rotation;
         transform.SetPositionAndRotation(Vector3.Lerp(transform.position, reloadPosition, weight),
             Quaternion.Slerp(transform.rotation, reloadRotation, weight));
+        if (view != null) KeepClearOfCamera();
     }
 
     public Ray AlignToView()
@@ -129,6 +136,7 @@ public class FirstPersonWeapon : MonoBehaviour
 
         Transform viewTransform = view.transform;
         ResetWeaponPose();
+        KeepClearOfCamera();
         Vector3 eye = viewTransform.position;
         Vector3 forward = viewTransform.forward;
         Vector3 barrel = muzzle.position;
@@ -140,8 +148,12 @@ public class FirstPersonWeapon : MonoBehaviour
         Vector3 direction = closeAim ? forward : (eye + forward * distance - barrel).normalized;
         transform.rotation = Quaternion.FromToRotation(muzzle.forward, direction) * transform.rotation;
         transform.position += barrel - muzzle.position;
+        KeepClearOfCamera();
 
         // Start behind close cover if moving the camera against it put the muzzle past the surface.
+        barrel = muzzle.position;
+        closeAim = distance < Vector3.Dot(barrel - eye, forward) + MinimumConvergenceDistance;
+        direction = closeAim ? forward : (eye + forward * distance - barrel).normalized;
         bool obstructedMuzzle = Physics.Linecast(eye, barrel, aimRaycastLayers, QueryTriggerInteraction.Ignore);
         return closeAim || obstructedMuzzle ? new Ray(eye, forward) : new Ray(barrel, direction);
     }
@@ -157,5 +169,44 @@ public class FirstPersonWeapon : MonoBehaviour
     {
         Vector3 offset = transform.parent.InverseTransformVector(view.transform.TransformVector(HoldOffset));
         transform.SetLocalPositionAndRotation(restPosition + offset, restRotation);
+    }
+
+    private void CacheWeaponBounds()
+    {
+        foreach (MeshRenderer renderer in GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Matrix4x4 toWeapon = transform.worldToLocalMatrix * renderer.localToWorldMatrix;
+            Bounds bounds = renderer.localBounds;
+            Vector3 extent = bounds.extents;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? -extent.x : extent.x,
+                    (i & 2) == 0 ? -extent.y : extent.y, (i & 4) == 0 ? -extent.z : extent.z);
+                Vector3 point = toWeapon.MultiplyPoint3x4(bounds.center + corner);
+                if (!hasWeaponBounds)
+                {
+                    weaponBounds = new Bounds(point, Vector3.zero);
+                    hasWeaponBounds = true;
+                }
+                else
+                {
+                    weaponBounds.Encapsulate(point);
+                }
+            }
+        }
+    }
+
+    private void KeepClearOfCamera()
+    {
+        if (!hasWeaponBounds) return;
+
+        // Project the weapon bounds onto the camera's forward axis to find the nearest edge.
+        Vector3 forward = view.transform.forward;
+        Vector3 axis = transform.localToWorldMatrix.transpose.MultiplyVector(forward);
+        var absoluteAxis = new Vector3(Mathf.Abs(axis.x), Mathf.Abs(axis.y), Mathf.Abs(axis.z));
+        float radius = Vector3.Dot(absoluteAxis, weaponBounds.extents);
+        float depth = Vector3.Dot(transform.TransformPoint(weaponBounds.center) - view.transform.position, forward);
+        float push = view.nearClipPlane + CameraClearance - (depth - radius);
+        if (push > 0f) transform.position += forward * push;
     }
 }

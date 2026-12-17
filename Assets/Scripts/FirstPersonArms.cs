@@ -6,6 +6,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,9 +15,6 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(10)]
 public sealed class FirstPersonArms : MonoBehaviour
 {
-    private static readonly Vector3 LeftForearm = new Vector3(0.34f, 0.32f, 0.66f).normalized;
-    private static readonly Vector3 RightForearm = new Vector3(-0.46f, 0.32f, 0.66f).normalized;
-
     [Header("First-Person Arm Rendering")]
     [SerializeField] private Camera view;
     [SerializeField] private SkinnedMeshRenderer worldArms;
@@ -25,18 +23,22 @@ public sealed class FirstPersonArms : MonoBehaviour
     private SkinnedMeshRenderer viewArms;
     private InventoryManager inventory;
     private PlayerBodyAnimation bodyAnimation;
-    private Transform leftElbow;
-    private Transform rightElbow;
-    private Transform leftHand;
-    private Transform rightHand;
-    private Transform viewLeftElbow;
-    private Transform viewRightElbow;
+    private Transform[] worldBones;
     private Transform[] viewBones;
-    private Transform[] reloadBones;
-    private bool usingReloadBones;
+    private Arm leftArm;
+    private Arm rightArm;
     private bool showViewArms;
     private bool worldArmsWereHidden;
     private int gripBlendShapeIndex;
+
+    private struct Arm
+    {
+        public int Elbow;
+        public int Hand;
+        public int[] Fingers;
+        public Transform SleeveRoot;
+        public float ScreenSide;
+    }
 
     private void Awake()
     {
@@ -49,27 +51,14 @@ public sealed class FirstPersonArms : MonoBehaviour
             return;
         }
 
-        leftElbow = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-        rightElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-        leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-        rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-        Transform[] bones = worldArms.bones;
-        int leftIndex = Array.IndexOf(bones, leftElbow);
-        int rightIndex = Array.IndexOf(bones, rightElbow);
-        if (leftElbow == null || rightElbow == null || leftHand == null || rightHand == null ||
-            leftIndex < 0 || rightIndex < 0)
+        worldBones = worldArms.bones;
+        leftArm = FindArm(animator, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.14f);
+        rightArm = FindArm(animator, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.86f);
+        if (leftArm.Elbow < 0 || rightArm.Elbow < 0 || leftArm.Hand < 0 || rightArm.Hand < 0)
         {
             enabled = false;
             return;
         }
-
-        // Give the view mesh its own forearm transforms so sleeve adjustments leave the world pose intact.
-        viewLeftElbow = new GameObject("View Left Forearm").transform;
-        viewRightElbow = new GameObject("View Right Forearm").transform;
-        viewLeftElbow.SetParent(leftElbow, false);
-        viewRightElbow.SetParent(rightElbow, false);
-        bones[leftIndex] = viewLeftElbow;
-        bones[rightIndex] = viewRightElbow;
 
         var armsObject = new GameObject("First Person Arms");
         armsObject.layer = worldArms.gameObject.layer;
@@ -79,7 +68,7 @@ public sealed class FirstPersonArms : MonoBehaviour
         viewArms.sharedMesh = viewMesh;
         viewArms.sharedMaterials = worldArms.sharedMaterials;
         viewArms.rootBone = worldArms.rootBone;
-        viewBones = bones;
+        CreateViewBones();
         viewArms.bones = viewBones;
         viewArms.shadowCastingMode = ShadowCastingMode.Off;
         viewArms.updateWhenOffscreen = true;
@@ -106,78 +95,140 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        showViewArms = inventory.EquippedFirstPersonWeapon != null || inventory.EquippedConsumable != null;
+        FirstPersonWeapon weapon = inventory.EquippedFirstPersonWeapon;
+        FirstPersonConsumable consumable = inventory.EquippedConsumable;
+        showViewArms = weapon != null || consumable != null;
         if (!showViewArms) return;
 
-        PositionForearm(viewLeftElbow, leftElbow, leftHand, LeftForearm);
-        PositionForearm(viewRightElbow, rightElbow, rightHand, RightForearm);
-        UpdateReloadBones();
+        float reloadWeight = bodyAnimation != null && weapon != null ? bodyAnimation.ReloadWeight : 0f;
+        CopyAnimatedPose(reloadWeight);
+
+        Transform leftHand = viewBones[leftArm.Hand];
+        Transform supportGrip = weapon != null ? weapon.SupportGrip : null;
+        Vector3 leftWrist = supportGrip != null
+            ? Vector3.Lerp(supportGrip.position, leftHand.position, reloadWeight)
+            : leftHand.position;
+        if (consumable != null) leftWrist = GetRestingHandPosition(leftWrist);
+        PositionArm(leftArm, leftWrist, leftHand.rotation);
+
+        Transform rightHand = viewBones[rightArm.Hand];
+        Transform grip = weapon != null ? weapon.Grip : consumable.Grip;
+        Vector3 rightWrist = grip != null ? grip.position : rightHand.position;
+        Quaternion rightRotation = weapon != null && grip != null ? weapon.RightHandRotation : rightHand.rotation;
+        PositionArm(rightArm, rightWrist, rightRotation);
         if (gripBlendShapeIndex >= 0)
         {
             viewArms.SetBlendShapeWeight(gripBlendShapeIndex, worldArms.GetBlendShapeWeight(gripBlendShapeIndex));
         }
     }
 
-    private void UpdateReloadBones()
+    private Arm FindArm(Animator animator, HumanBodyBones elbow, HumanBodyBones hand, float screenSide)
     {
-        bool reloading = bodyAnimation != null && bodyAnimation.ReloadWeight > 0f;
-        if (reloading != usingReloadBones)
+        Transform handBone = animator.GetBoneTransform(hand);
+        var fingers = new List<int>();
+        for (int i = 0; i < worldBones.Length; i++)
         {
-            if (reloading && reloadBones == null)
+            Transform bone = worldBones[i];
+            if (handBone != null && bone != null && bone != handBone && bone.IsChildOf(handBone))
             {
-                reloadBones = CreateReloadBones();
+                fingers.Add(i);
             }
-            viewArms.bones = reloading ? reloadBones : viewBones;
-            usingReloadBones = reloading;
         }
 
-        if (!reloading)
+        Transform elbowBone = animator.GetBoneTransform(elbow);
+        return new Arm
         {
-            return;
-        }
+            Elbow = elbowBone != null ? Array.IndexOf(worldBones, elbowBone) : -1,
+            Hand = handBone != null ? Array.IndexOf(worldBones, handBone) : -1,
+            Fingers = fingers.ToArray(),
+            ScreenSide = screenSide
+        };
+    }
 
-        for (int index = 0; index < reloadBones.Length; index++)
+    private void CopyAnimatedPose(float reloadWeight)
+    {
+        for (int i = 0; i < worldBones.Length; i++)
         {
-            Transform source = viewBones[index];
-            if (source != null)
+            Transform source = worldBones[i];
+            if (source == null || i == leftArm.Elbow || i == rightArm.Elbow) continue;
+            if (reloadWeight > 0f)
             {
-                reloadBones[index].SetPositionAndRotation(bodyAnimation.ReloadViewPosition(source.position),
+                viewBones[i].SetPositionAndRotation(bodyAnimation.ReloadViewPosition(source.position),
                     bodyAnimation.ReloadViewRotation(source.rotation));
+            }
+            else
+            {
+                viewBones[i].SetPositionAndRotation(source.position, source.rotation);
             }
         }
     }
 
-    private Transform[] CreateReloadBones()
+    private void CreateViewBones()
     {
-        // The camera can reframe the view mesh independently of the animated world skeleton.
-        var bones = new Transform[viewBones.Length];
+        viewBones = new Transform[worldBones.Length];
         Vector3 parentScale = viewArms.transform.lossyScale;
-        for (int index = 0; index < bones.Length; index++)
+        for (int i = 0; i < worldBones.Length; i++)
         {
-            Transform source = viewBones[index];
-            if (source == null)
-            {
-                continue;
-            }
+            Transform source = worldBones[i];
+            if (source == null) continue;
 
             Transform bone = new GameObject(source.name).transform;
             bone.SetParent(viewArms.transform, false);
             Vector3 scale = source.lossyScale;
             bone.localScale = new Vector3(scale.x / parentScale.x, scale.y / parentScale.y, scale.z / parentScale.z);
-            bones[index] = bone;
+            viewBones[i] = bone;
         }
-        return bones;
+
+        AttachSleeveRoot(ref leftArm, "Left Sleeve");
+        AttachSleeveRoot(ref rightArm, "Right Sleeve");
     }
 
-    private void PositionForearm(Transform viewElbow, Transform elbow, Transform hand, Vector3 viewDirection)
+    private void AttachSleeveRoot(ref Arm arm, string name)
     {
-        // Keep the hand on the grip while the sleeve approaches it from below the camera.
-        Vector3 forearm = hand.position - elbow.position;
-        Vector3 direction = view.transform.TransformDirection(viewDirection);
-        var rotation = Quaternion.FromToRotation(forearm, direction) * elbow.rotation;
-        float viewWeight = bodyAnimation != null ? 1f - bodyAnimation.ReloadWeight : 1f;
-        viewElbow.SetPositionAndRotation(Vector3.Lerp(elbow.position, hand.position - direction * forearm.magnitude, viewWeight),
-            Quaternion.Slerp(elbow.rotation, rotation, viewWeight));
+        arm.SleeveRoot = new GameObject(name).transform;
+        arm.SleeveRoot.SetParent(viewArms.transform, false);
+        viewBones[arm.Elbow].SetParent(arm.SleeveRoot, false);
+    }
+
+    private Vector3 GetRestingHandPosition(Vector3 wrist)
+    {
+        // An idle hand can swing up into view when the camera looks down at a one-handed item.
+        Vector3 resting = view.WorldToViewportPoint(wrist);
+        resting.x = Mathf.Clamp(resting.x, 0.16f, 0.28f);
+        resting.y = Mathf.Clamp(resting.y, -0.38f, -0.27f);
+        resting.z = Mathf.Clamp(resting.z, 0.34f, 0.46f);
+        return view.ViewportToWorldPoint(resting);
+    }
+
+    private void PositionArm(Arm arm, Vector3 wrist, Quaternion wristRotation)
+    {
+        Transform hand = viewBones[arm.Hand];
+
+        // Keep a free hand in front of the near plane during poses that pass close to the player.
+        float wristDepth = view.transform.InverseTransformPoint(wrist).z;
+        wrist += view.transform.forward * Mathf.Max(0f, view.nearClipPlane + 0.095f - wristDepth);
+        Quaternion handTurn = wristRotation * Quaternion.Inverse(hand.rotation);
+        foreach (int index in arm.Fingers)
+        {
+            Transform finger = viewBones[index];
+            finger.SetPositionAndRotation(wrist + handTurn * (finger.position - hand.position), handTurn * finger.rotation);
+        }
+        hand.SetPositionAndRotation(wrist, wristRotation);
+
+        // Stretch the sleeve along its length so its open end stays below the frame as the hand animates.
+        Transform elbow = worldBones[arm.Elbow];
+        Vector3 forearm = worldBones[arm.Hand].position - elbow.position;
+        float length = forearm.magnitude;
+        if (length < 0.001f) return;
+
+        float depth = Mathf.Clamp(view.transform.InverseTransformPoint(wrist).z * 0.48f, 0.16f, 0.32f);
+        Vector3 root = view.ViewportToWorldPoint(new Vector3(arm.ScreenSide, -0.36f, depth));
+        Vector3 sleeve = wrist - root;
+        Quaternion sleeveRotation = Quaternion.LookRotation(sleeve, view.transform.up);
+        Quaternion elbowRotation = Quaternion.FromToRotation(forearm, sleeve) * elbow.rotation;
+        arm.SleeveRoot.SetPositionAndRotation(root, sleeveRotation);
+        arm.SleeveRoot.localScale = new Vector3(1f, 1f, sleeve.magnitude / length);
+        viewBones[arm.Elbow].localRotation = Quaternion.Inverse(sleeveRotation) * elbowRotation;
     }
 
     private void ShowForCamera(ScriptableRenderContext context, Camera camera)

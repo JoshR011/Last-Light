@@ -22,6 +22,8 @@ public class PlayerBodyAnimation : MonoBehaviour
     private const float AimBlendSpeed = 6f;
     private const float ElbowGuideWeight = 0.5f;
     private const float ReloadBlendFraction = 0.13f;
+    private static readonly Vector3 LongGunCrouchOffset = new Vector3(0.10f, -0.02f, 0.055f);
+    private static readonly Vector3 LongGunLookUpOffset = new Vector3(0.05f, -0.025f, 0.04f);
 
     [Header("Animation References")]
     [SerializeField] private InventoryManager inventory;
@@ -101,14 +103,15 @@ public class PlayerBodyAnimation : MonoBehaviour
         reloadViewOffset = Vector3.zero;
         if (ReloadWeight > 0f)
         {
-            // Reframe the reload for the camera while retaining the relative motion of both hands.
+            // Keep the reload below the center of the view while retaining the animated wrist motion.
             Vector3 right = transform.InverseTransformDirection(rightHand.position - view.position);
-            float forward = Mathf.Max(0.03f, 0.55f - right.z);
-            float lift = Mathf.Max(0.12f, -0.34f * (right.z + forward) - right.y);
+            float forward = Mathf.Max(0f, 0.58f - right.z);
+            float lift = Mathf.Clamp((-0.28f - right.y) * 0.65f, -0.14f, 0.18f);
+            float side = weapon.Pose == FirstPersonWeapon.AimPose.LongGun ? 0.09f * crouchWeight : 0f;
             Quaternion bodyToView = view.rotation * Quaternion.Inverse(transform.rotation);
             reloadViewRotation = Quaternion.Slerp(Quaternion.identity, bodyToView, ReloadWeight);
             reloadViewOffset = view.position - reloadViewRotation * view.position +
-                view.TransformDirection(new Vector3(0f, lift, forward)) * ReloadWeight;
+                view.TransformDirection(new Vector3(side, lift, forward)) * ReloadWeight;
         }
 
         weapon.ApplyReloadPose(ReloadViewPosition(rightHand.position), ReloadViewRotation(rightHand.rotation), ReloadWeight);
@@ -137,7 +140,7 @@ public class PlayerBodyAnimation : MonoBehaviour
             neckFlashlight.transform.localPosition = standingFlashlightPosition - Vector3.up * (crouchDrop * crouchWeight);
         }
 
-        // Bring items closer when crouching or looking at a steep angle so the wrists can reach their grips.
+        // Keep held items within reach and leave room in front of the lens for a long gun's stock.
         float lookUp = Mathf.InverseLerp(0.25f, 1f, view.forward.y);
         float lookDown = Mathf.InverseLerp(0.45f, 1f, -view.forward.y);
         Vector3 offset = new Vector3(-0.035f * crouchWeight - 0.012f * lookUp,
@@ -147,6 +150,11 @@ public class PlayerBodyAnimation : MonoBehaviour
         FirstPersonConsumable consumable = inventory.EquippedConsumable;
         if (weapon != null)
         {
+            if (weapon.Pose == FirstPersonWeapon.AimPose.LongGun)
+            {
+                offset = LongGunCrouchOffset * crouchWeight + LongGunLookUpOffset * lookUp +
+                    new Vector3(0f, -0.01f, 0.08f) * lookDown;
+            }
             weapon.HoldOffset = offset;
             weapon.ApplyPose(aimWeight);
         }
